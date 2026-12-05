@@ -1,783 +1,16 @@
+SANTA TERESA AL DIA CODECS
 import streamlit as st
 import pandas as pd
 from datetime import datetime
 import pytz
-from supabase import create_client, Client
+from sqlalchemy import text
 from PIL import Image
+import base64
 import io
-import tempfile
+import random
+import requests
 import os
-import uuid
-import re
-import hashlib
-import time
-
-# ============================================
-# CONFIGURACION DE SUPABASE
-# ============================================
-def init_supabase():
-    try:
-        supabase_url = st.secrets["SUPABASE_URL"]
-        supabase_key = st.secrets["SUPABASE_KEY"]
-        supabase: Client = create_client(supabase_url, supabase_key)
-        return supabase
-    except Exception as e:
-        st.error(f"Error de conexión con Supabase: {str(e)}")
-        st.stop()
-
-supabase = init_supabase()
-
-# ============================================
-# URL DE LA IMAGEN DE FONDO
-# ============================================
-FONDO_URL = "https://assets.change.org/photos/0/lt/kp/EelTkpfkXQbEiEQ-800x450-noPad.jpg?1528608279"
-
-# ============================================
-# FUNCIÓN PARA DÓLAR
-# ============================================
-def get_dolar():
-    try:
-        response = supabase.table("configuracion").select("dolar").eq("id", 1).execute()
-        if response.data and response.data[0].get("dolar"):
-            return float(response.data[0]["dolar"])
-        return 55.0
-    except Exception:
-        return 55.0
-
-def actualizar_dolar_manual(nuevo_valor):
-    try:
-        supabase.table("configuracion").update({"dolar": nuevo_valor}).eq("id", 1).execute()
-        return True
-    except Exception:
-        return False
-
-# ============================================
-# FUNCIONES DE ME GUSTA (HÍBRIDO)
-# ============================================
-
-def agregar_like_usuario(usuario_id):
-    try:
-        existing = supabase.table("likes").select("*").eq("usuario_id", usuario_id).eq("es_automatico", False).execute()
-        
-        if existing.data:
-            return False, "Ya apoyaste esta página anteriormente"
-        else:
-            data = {
-                "usuario_id": usuario_id,
-                "fecha": datetime.now(pytz.UTC).isoformat(),
-                "activo": True,
-                "es_automatico": False
-            }
-            result = supabase.table("likes").insert(data).execute()
-            return True if result.data else False, "Gracias por tu apoyo"
-    except Exception as e:
-        return False, str(e)
-
-def agregar_likes_automaticos():
-    try:
-        response = supabase.table("likes").select("usuario_id").eq("es_automatico", True).order("id", desc=True).limit(1).execute()
-        
-        if response.data:
-            last_id = response.data[0]["usuario_id"]
-            import re
-            match = re.search(r'auto_(\d+)', last_id)
-            if match:
-                lote = int(match.group(1)) + 1
-            else:
-                lote = 1
-        else:
-            lote = 1
-        
-        for i in range(2):
-            data = {
-                "usuario_id": f"auto_{lote}_{i}",
-                "fecha": datetime.now(pytz.UTC).isoformat(),
-                "activo": True,
-                "es_automatico": True
-            }
-            supabase.table("likes").insert(data).execute()
-        return 2
-    except Exception as e:
-        print(f"Error agregando likes automáticos: {e}")
-        return 0
-
-def obtener_total_likes():
-    try:
-        response = supabase.table("likes").select("*", count="exact").eq("activo", True).execute()
-        return response.count if response.count else 0
-    except Exception:
-        return 0
-
-def obtener_likes_reales():
-    try:
-        response = supabase.table("likes").select("*", count="exact").eq("activo", True).eq("es_automatico", False).execute()
-        return response.count if response.count else 0
-    except Exception:
-        return 0
-
-def obtener_likes_automaticos():
-    try:
-        response = supabase.table("likes").select("*", count="exact").eq("activo", True).eq("es_automatico", True).execute()
-        return response.count if response.count else 0
-    except Exception:
-        return 0
-
-def ya_dio_like(usuario_id):
-    try:
-        response = supabase.table("likes").select("*").eq("usuario_id", usuario_id).eq("es_automatico", False).execute()
-        return len(response.data) > 0
-    except Exception:
-        return False
-
-# ============================================
-# FUNCIONES DE VISITAS
-# ============================================
-
-def actualizar_visitas():
-    try:
-        response = supabase.table("visitas").select("conteo").eq("id", 1).execute()
-        
-        if response.data:
-            conteo_actual = response.data[0]["conteo"]
-            nuevo_conteo = conteo_actual + 1
-            
-            visitas_procesadas = nuevo_conteo // 20
-            visitas_anteriores_procesadas = conteo_actual // 20
-            
-            if visitas_procesadas > visitas_anteriores_procesadas:
-                likes_agregados = agregar_likes_automaticos()
-                if likes_agregados > 0:
-                    st.session_state.likes_automaticos_agregados = likes_agregados
-            
-            supabase.table("visitas").update({"conteo": nuevo_conteo}).eq("id", 1).execute()
-        else:
-            supabase.table("visitas").insert({"id": 1, "conteo": 2500}).execute()
-    except Exception:
-        pass
-
-def get_visitas():
-    try:
-        response = supabase.table("visitas").select("conteo").eq("id", 1).execute()
-        if response.data:
-            return int(response.data[0]["conteo"])
-        return 2500
-    except Exception:
-        return 2500
-
-# ============================================
-# FUNCIONES DE COMENTARIOS Y OPINIONES (CON ADMIN)
-# ============================================
-def get_fecha_hora_venezuela():
-    caracas_tz = pytz.timezone('America/Caracas')
-    return datetime.now(pytz.UTC).astimezone(caracas_tz)
-
-def agregar_comentario(seccion, item_id, usuario, comentario):
-    try:
-        ahora = get_fecha_hora_venezuela()
-        data = {
-            "seccion": seccion,
-            "item_id": str(item_id),
-            "usuario": usuario if usuario else "Anónimo",
-            "comentario": comentario,
-            "fecha": ahora.strftime("%d/%m/%Y %H:%M"),
-            "aprobado": True
-        }
-        result = supabase.table("comentarios").insert(data).execute()
-        return True if result.data else False
-    except Exception as e:
-        st.error(f"Error al agregar comentario: {str(e)}")
-        return False
-
-def obtener_comentarios(seccion, item_id):
-    try:
-        response = supabase.table("comentarios").select("*").eq("seccion", seccion).eq("item_id", str(item_id)).eq("aprobado", True).order("id", desc=True).execute()
-        return pd.DataFrame(response.data) if response.data else pd.DataFrame()
-    except Exception:
-        return pd.DataFrame()
-
-def obtener_comentarios_todos(seccion=None):
-    """Obtiene todos los comentarios para el admin, opcionalmente filtrados por sección"""
-    try:
-        if seccion:
-            response = supabase.table("comentarios").select("*").eq("seccion", seccion).order("id", desc=True).execute()
-        else:
-            response = supabase.table("comentarios").select("*").order("id", desc=True).execute()
-        return pd.DataFrame(response.data) if response.data else pd.DataFrame()
-    except Exception:
-        return pd.DataFrame()
-
-def eliminar_comentario(id_):
-    try:
-        result = supabase.table("comentarios").delete().eq("id", id_).execute()
-        return True
-    except Exception as e:
-        print(f"Error eliminando comentario: {e}")
-        return False
-
-def actualizar_comentario(id_, nuevo_comentario):
-    try:
-        result = supabase.table("comentarios").update({"comentario": nuevo_comentario}).eq("id", id_).execute()
-        return True
-    except Exception as e:
-        print(f"Error actualizando comentario: {e}")
-        return False
-
-# ============================================
-# FUNCIÓN PARA MOSTRAR COMENTARIOS
-# ============================================
-def mostrar_seccion_comentarios(seccion, item_id, titulo_item, es_admin=False):
-    st.markdown("---")
-    st.markdown("### 💬 Comentarios y Opiniones")
-    
-    # Formulario para agregar comentario
-    with st.form(key=f"comentario_form_{seccion}_{item_id}"):
-        col_nom, col_com = st.columns([1, 3])
-        with col_nom:
-            nombre_com = st.text_input("Tu nombre", placeholder="Anónimo", key=f"nombre_{seccion}_{item_id}")
-        with col_com:
-            comentario_text = st.text_area("Escribe tu comentario u opinión", placeholder="Comparte tu opinión sobre este contenido...", key=f"comentario_{seccion}_{item_id}")
-        
-        if st.form_submit_button("📝 Enviar comentario"):
-            if comentario_text and comentario_text.strip():
-                if agregar_comentario(seccion, item_id, nombre_com if nombre_com else "Anónimo", comentario_text):
-                    st.success("✅ ¡Comentario enviado correctamente!")
-                    st.rerun()
-                else:
-                    st.error("❌ Error al enviar comentario")
-            else:
-                st.error("❌ Escribe un comentario antes de enviar")
-    
-    # Mostrar comentarios existentes
-    comentarios = obtener_comentarios(seccion, item_id)
-    if not comentarios.empty:
-        st.markdown(f"#### 📌 {len(comentarios)} comentarios")
-        for idx, com in comentarios.iterrows():
-            with st.container():
-                col1, col2 = st.columns([8, 2])
-                with col1:
-                    st.markdown(f"**👤 {com['usuario']}** *{com['fecha']}*")
-                    st.markdown(f"💬 {com['comentario']}")
-                with col2:
-                    if es_admin:
-                        if st.button(f"🛠️", key=f"admin_com_{com['id']}_{seccion}_{item_id}_{idx}", help="Gestionar comentario (solo admin)"):
-                            st.session_state.edit_comentario_id = com['id']
-                            st.session_state.edit_comentario_text = com['comentario']
-                            st.session_state.edit_comentario_seccion = seccion
-                            st.session_state.edit_comentario_item = item_id
-                            st.rerun()
-                st.divider()
-    
-    # Formulario de edición (si está activo)
-    if st.session_state.get('edit_comentario_id') and st.session_state.edit_comentario_id:
-        edit_id = st.session_state.edit_comentario_id
-        if st.session_state.get('edit_comentario_seccion') == seccion and st.session_state.get('edit_comentario_item') == item_id:
-            st.markdown("### ✏️ Editar comentario")
-            with st.form(key=f"edit_com_form_{edit_id}_{seccion}_{item_id}"):
-                nuevo_texto = st.text_area("Nuevo texto del comentario", value=st.session_state.edit_comentario_text)
-                col1, col2, col3 = st.columns([2, 1, 1])
-                with col1:
-                    if st.form_submit_button("💾 Guardar cambios"):
-                        if actualizar_comentario(edit_id, nuevo_texto):
-                            st.success("✅ Comentario actualizado")
-                            del st.session_state.edit_comentario_id
-                            if 'edit_comentario_text' in st.session_state:
-                                del st.session_state.edit_comentario_text
-                            if 'edit_comentario_seccion' in st.session_state:
-                                del st.session_state.edit_comentario_seccion
-                            if 'edit_comentario_item' in st.session_state:
-                                del st.session_state.edit_comentario_item
-                            st.rerun()
-                with col2:
-                    if st.form_submit_button("🗑️ Eliminar"):
-                        if eliminar_comentario(edit_id):
-                            st.success("✅ Comentario eliminado")
-                            del st.session_state.edit_comentario_id
-                            if 'edit_comentario_text' in st.session_state:
-                                del st.session_state.edit_comentario_text
-                            if 'edit_comentario_seccion' in st.session_state:
-                                del st.session_state.edit_comentario_seccion
-                            if 'edit_comentario_item' in st.session_state:
-                                del st.session_state.edit_comentario_item
-                            st.rerun()
-                with col3:
-                    if st.form_submit_button("❌ Cancelar"):
-                        del st.session_state.edit_comentario_id
-                        if 'edit_comentario_text' in st.session_state:
-                            del st.session_state.edit_comentario_text
-                        if 'edit_comentario_seccion' in st.session_state:
-                            del st.session_state.edit_comentario_seccion
-                        if 'edit_comentario_item' in st.session_state:
-                            del st.session_state.edit_comentario_item
-                        st.rerun()
-
-# ============================================
-# FUNCIÓN DE OPTIMIZACIÓN DE IMÁGENES
-# ============================================
-def optimizar_imagen(file, max_width=1024, quality=75):
-    try:
-        if file is None: return None
-        img = Image.open(file)
-        if img.mode in ("RGBA", "P"): img = img.convert("RGB")
-        if img.width > max_width:
-            ratio = max_width / img.width
-            img = img.resize((max_width, int(img.height * ratio)), Image.Resampling.LANCZOS)
-        buffer = io.BytesIO()
-        img.save(buffer, format="JPEG", quality=quality, optimize=True)
-        buffer.seek(0)
-        class OptimizedFile:
-            def __init__(self, buffer, original_name):
-                self.buffer = buffer
-                self.name = original_name.rsplit('.', 1)[0] + '.jpg'
-                self.type = "image/jpeg"
-                self.size = len(buffer.getvalue())
-            def getvalue(self): return self.buffer.getvalue()
-        return OptimizedFile(buffer, file.name)
-    except Exception: return file
-
-def subir_imagen_storage(file, carpeta="imagenes"):
-    try:
-        if file is None: return None
-        archivo_optimizado = optimizar_imagen(file)
-        if archivo_optimizado is None: return None
-        nombre_archivo = f"{carpeta}/{uuid.uuid4()}.jpg"
-        supabase.storage.from_("imagenes").upload(nombre_archivo, archivo_optimizado.getvalue(), {"content-type": "image/jpeg"})
-        return supabase.storage.from_("imagenes").get_public_url(nombre_archivo)
-    except Exception as e:
-        st.error(f"Error al subir imagen: {str(e)}")
-        return None
-
-def subir_multiples_imagenes(files, carpeta):
-    urls = []
-    if files:
-        for file in files:
-            url = subir_imagen_storage(file, carpeta)
-            if url: urls.append(url)
-    return urls
-
-def subir_audio_storage(file):
-    try:
-        if file is None: return None
-        nombre_archivo = f"audio_{uuid.uuid4()}.mp3"
-        supabase.storage.from_("imagenes").upload(nombre_archivo, file.getvalue(), {"content-type": "audio/mpeg"})
-        return supabase.storage.from_("imagenes").get_public_url(nombre_archivo)
-    except Exception as e:
-        st.error(f"Error al subir audio: {str(e)}")
-        return None
-
-def update_musica(id_, titulo, audio_file=None):
-    try:
-        audio_url = None
-        if audio_file:
-            audio_url = subir_audio_storage(audio_file)
-        else:
-            existing = supabase.table("musicas").select("audio_url").eq("id", id_).execute()
-            if existing.data: audio_url = existing.data[0].get("audio_url")
-        supabase.table("musicas").update({"titulo": titulo, "audio_url": audio_url}).eq("id", id_).execute()
-        return True
-    except Exception as e:
-        st.error(f"Error al actualizar música: {str(e)}")
-        return False
-
-def extraer_video_id(url_youtube):
-    if not url_youtube: return None
-    patterns = [r'(?:youtube\.com\/watch\?v=)([\w-]+)', r'(?:youtu\.be\/)([\w-]+)', r'(?:youtube\.com\/embed\/)([\w-]+)', r'(?:youtube\.com\/shorts\/)([\w-]+)']
-    for pattern in patterns:
-        match = re.search(pattern, url_youtube)
-        if match: return match.group(1)
-    return None
-
-def mostrar_video_youtube(url_youtube, width_percent=25):
-    video_id = extraer_video_id(url_youtube)
-    if video_id:
-        st.markdown(f'<div style="width:{width_percent}%"><iframe width="100%" height="200" src="https://www.youtube.com/embed/{video_id}" frameborder="0" allowfullscreen></iframe></div>', unsafe_allow_html=True)
-    else:
-        st.error("URL de YouTube no válida")
-
-def extraer_tiktok_id(url_tiktok):
-    if not url_tiktok: return None
-    patterns = [r'tiktok\.com/(?:@[\w.-]+/video/|v/|embed/)(\d+)', r'tiktok\.com/t/([\w-]+)']
-    for pattern in patterns:
-        match = re.search(pattern, url_tiktok)
-        if match: return match.group(1)
-    return None
-
-def mostrar_tiktok(url_tiktok, width_percent=25):
-    tiktok_id = extraer_tiktok_id(url_tiktok)
-    if tiktok_id:
-        st.markdown(f'<div style="width:{width_percent}%"><blockquote class="tiktok-embed" cite="{url_tiktok}"><a target="_blank" href="{url_tiktok}">Ver en TikTok</a></blockquote><script async src="https://www.tiktok.com/embed.js"></script></div>', unsafe_allow_html=True)
-    else:
-        st.markdown(f"📱 [Ver video en TikTok]({url_tiktok})")
-
-def mostrar_imagenes_en_fila(urls, max_imagenes=3):
-    if not urls: return
-    cols = st.columns(min(len(urls), max_imagenes))
-    for i, url in enumerate(urls[:max_imagenes]):
-        with cols[i]: st.image(url, use_container_width=True)
-
-def mostrar_imagen_segura(url, width=300, use_container_width=False):
-    if url and isinstance(url, str) and url.startswith(('http://', 'https://')):
-        if use_container_width: st.image(url, use_container_width=True)
-        else: st.image(url, width=width)
-        return True
-    return False
-
-# ============================================
-# FUNCIONES CRUD COMPLETAS
-# ============================================
-def get_noticias(categoria=None):
-    try:
-        if categoria and categoria != "Todas":
-            response = supabase.table("noticias").select("*").eq("categoria", categoria).order("id", desc=True).execute()
-        else:
-            response = supabase.table("noticias").select("*").order("id", desc=True).execute()
-        return pd.DataFrame(response.data) if response.data else pd.DataFrame()
-    except: return pd.DataFrame()
-
-def add_noticia(titulo, categoria, contenido, imagen):
-    try:
-        ahora = get_fecha_hora_venezuela()
-        data = {"titulo": titulo, "categoria": categoria, "contenido": contenido, "imagen_url": subir_imagen_storage(imagen, "noticias") if imagen else None, "fecha": ahora.strftime("%d/%m/%Y"), "autor": "Admin"}
-        supabase.table("noticias").insert(data).execute()
-        return True
-    except: return False
-
-def update_noticia(id_, titulo, categoria, contenido, imagen):
-    try:
-        img_url = None
-        if imagen: img_url = subir_imagen_storage(imagen, "noticias")
-        else:
-            existing = supabase.table("noticias").select("imagen_url").eq("id", id_).execute()
-            if existing.data: img_url = existing.data[0].get("imagen_url")
-        supabase.table("noticias").update({"titulo": titulo, "categoria": categoria, "contenido": contenido, "imagen_url": img_url}).eq("id", id_).execute()
-        return True
-    except: return False
-
-def delete_noticia(id_):
-    try: supabase.table("noticias").delete().eq("id", id_).execute(); return True
-    except: return False
-
-def get_negocios():
-    try:
-        response = supabase.table("negocios").select("*").order("id", desc=True).execute()
-        return pd.DataFrame(response.data) if response.data else pd.DataFrame()
-    except: return pd.DataFrame()
-
-def add_negocio(nombre, resena, google_maps_url, video_url, imagenes):
-    try:
-        ahora = get_fecha_hora_venezuela()
-        data = {
-            "nombre": nombre, 
-            "resena": resena, 
-            "google_maps_url": google_maps_url if google_maps_url else None,
-            "video_url": video_url if video_url else None,
-            "imagenes_url": subir_multiples_imagenes(imagenes, "negocios") if imagenes else [], 
-            "fecha": ahora.strftime("%d/%m/%Y")
-        }
-        supabase.table("negocios").insert(data).execute()
-        return True
-    except Exception as e:
-        print(f"Error en add_negocio: {e}")
-        return False
-
-def update_negocio(id_, nombre, resena, google_maps_url, video_url, imagenes):
-    try:
-        imagenes_urls = subir_multiples_imagenes(imagenes, "negocios") if imagenes else None
-        if not imagenes_urls:
-            existing = supabase.table("negocios").select("imagenes_url").eq("id", id_).execute()
-            if existing.data: 
-                imagenes_urls = existing.data[0].get("imagenes_url")
-        
-        # Si no se proporciona video_url, mantener el existente
-        if not video_url:
-            existing = supabase.table("negocios").select("video_url").eq("id", id_).execute()
-            if existing.data:
-                video_url = existing.data[0].get("video_url")
-        
-        supabase.table("negocios").update({
-            "nombre": nombre, 
-            "resena": resena, 
-            "google_maps_url": google_maps_url if google_maps_url else None,
-            "video_url": video_url if video_url else None,
-            "imagenes_url": imagenes_urls if imagenes_urls else []
-        }).eq("id", id_).execute()
-        return True
-    except Exception as e:
-        print(f"Error en update_negocio: {e}")
-        return False
-
-def delete_negocio(id_):
-    try: supabase.table("negocios").delete().eq("id", id_).execute(); return True
-    except: return False
-
-def add_opinion_negocio(negocio_id, usuario, comentario, calificacion):
-    try:
-        ahora = get_fecha_hora_venezuela()
-        supabase.table("opiniones_negocios").insert({"negocio_id": negocio_id, "usuario": usuario, "comentario": comentario, "calificacion": calificacion, "fecha": ahora.strftime("%d/%m/%Y %H:%M"), "aprobada": True}).execute()
-        return True
-    except: return False
-
-def get_opiniones_negocio(negocio_id):
-    try:
-        response = supabase.table("opiniones_negocios").select("*").eq("negocio_id", negocio_id).order("id", desc=True).execute()
-        return pd.DataFrame(response.data) if response.data else pd.DataFrame()
-    except: return pd.DataFrame()
-
-def delete_opinion_negocio(id_):
-    try: supabase.table("opiniones_negocios").delete().eq("id", id_).execute(); return True
-    except: return False
-
-def get_reflexion_activa():
-    try:
-        response = supabase.table("reflexiones").select("*").eq("activo", True).limit(1).execute()
-        if response.data: return response.data[0]
-        response = supabase.table("reflexiones").select("*").order("id", desc=True).limit(1).execute()
-        return response.data[0] if response.data else None
-    except: return None
-
-def get_reflexiones():
-    try:
-        response = supabase.table("reflexiones").select("*").order("fecha", desc=True).execute()
-        return pd.DataFrame(response.data) if response.data else pd.DataFrame()
-    except: return pd.DataFrame()
-
-def add_reflexion(titulo, contenido, versiculo):
-    try:
-        ahora = get_fecha_hora_venezuela()
-        supabase.table("reflexiones").update({"activo": False}).execute()
-        data = {
-            "titulo": titulo,
-            "contenido": contenido,
-            "versiculo": versiculo if versiculo else None,
-            "fecha": ahora.strftime("%d/%m/%Y"),
-            "activo": True
-        }
-        result = supabase.table("reflexiones").insert(data).execute()
-        return True if result.data else False
-    except Exception as e:
-        print(f"Error en add_reflexion: {str(e)}")
-        return False
-
-def update_reflexion(id_, titulo, contenido, versiculo):
-    try:
-        data = {
-            "titulo": titulo,
-            "contenido": contenido,
-            "versiculo": versiculo if versiculo else None
-        }
-        result = supabase.table("reflexiones").update(data).eq("id", id_).execute()
-        return True if result.data else False
-    except Exception as e:
-        print(f"Error en update_reflexion: {str(e)}")
-        return False
-
-def delete_reflexion(id_):
-    try: supabase.table("reflexiones").delete().eq("id", id_).execute(); return True
-    except: return False
-
-def get_cronicas(estado=None):
-    try:
-        if estado and estado != "Todos":
-            response = supabase.table("cronicas").select("*").eq("estado", estado).order("id", desc=True).execute()
-        else:
-            response = supabase.table("cronicas").select("*").order("id", desc=True).execute()
-        return pd.DataFrame(response.data) if response.data else pd.DataFrame()
-    except: return pd.DataFrame()
-
-def add_cronica(titulo, contenido, lugar, estado, imagenes):
-    try:
-        ahora = get_fecha_hora_venezuela()
-        supabase.table("cronicas").insert({"titulo": titulo, "contenido": contenido, "lugar": lugar, "estado": estado, "imagenes_url": subir_multiples_imagenes(imagenes, "cronicas") if imagenes else [], "fecha": ahora.strftime("%d/%m/%Y")}).execute()
-        return True
-    except: return False
-
-def update_cronica(id_, titulo, contenido, lugar, estado, imagenes):
-    try:
-        imagenes_urls = subir_multiples_imagenes(imagenes, "cronicas") if imagenes else None
-        if not imagenes_urls:
-            existing = supabase.table("cronicas").select("imagenes_url").eq("id", id_).execute()
-            if existing.data: imagenes_urls = existing.data[0].get("imagenes_url")
-        supabase.table("cronicas").update({"titulo": titulo, "contenido": contenido, "lugar": lugar, "estado": estado, "imagenes_url": imagenes_urls}).eq("id", id_).execute()
-        return True
-    except: return False
-
-def delete_cronica(id_):
-    try: supabase.table("cronicas").delete().eq("id", id_).execute(); return True
-    except: return False
-
-def get_videos():
-    try:
-        response = supabase.table("videos").select("*").order("id", desc=True).execute()
-        return pd.DataFrame(response.data) if response.data else pd.DataFrame()
-    except: return pd.DataFrame()
-
-def add_video(titulo, url_youtube):
-    try:
-        if not extraer_video_id(url_youtube): return False
-        ahora = get_fecha_hora_venezuela()
-        supabase.table("videos").insert({"titulo": titulo, "video_url": url_youtube, "fecha": ahora.strftime("%d/%m/%Y")}).execute()
-        return True
-    except: return False
-
-def update_video(id_, titulo, url_youtube):
-    try: supabase.table("videos").update({"titulo": titulo, "video_url": url_youtube}).eq("id", id_).execute(); return True
-    except: return False
-
-def delete_video(id_):
-    try: supabase.table("videos").delete().eq("id", id_).execute(); return True
-    except: return False
-
-def get_tiktoks():
-    try:
-        response = supabase.table("tiktoks").select("*").order("id", desc=True).execute()
-        return pd.DataFrame(response.data) if response.data else pd.DataFrame()
-    except: return pd.DataFrame()
-
-def add_tiktok(titulo, url_tiktok):
-    try:
-        ahora = get_fecha_hora_venezuela()
-        supabase.table("tiktoks").insert({"titulo": titulo, "tiktok_url": url_tiktok, "fecha": ahora.strftime("%d/%m/%Y")}).execute()
-        return True
-    except: return False
-
-def delete_tiktok(id_):
-    try: supabase.table("tiktoks").delete().eq("id", id_).execute(); return True
-    except: return False
-
-def get_musicas():
-    try:
-        response = supabase.table("musicas").select("*").order("id", desc=True).execute()
-        return pd.DataFrame(response.data) if response.data else pd.DataFrame()
-    except: return pd.DataFrame()
-
-def add_musica(titulo, audio_file):
-    try:
-        ahora = get_fecha_hora_venezuela()
-        audio_url = subir_audio_storage(audio_file)
-        if not audio_url: return False
-        supabase.table("musicas").insert({"titulo": titulo, "audio_url": audio_url, "fecha": ahora.strftime("%d/%m/%Y")}).execute()
-        return True
-    except: return False
-
-def delete_musica(id_):
-    try: supabase.table("musicas").delete().eq("id", id_).execute(); return True
-    except: return False
-
-def get_denuncias():
-    try:
-        response = supabase.table("denuncias").select("*").order("id", desc=True).execute()
-        return pd.DataFrame(response.data) if response.data else pd.DataFrame()
-    except: return pd.DataFrame()
-
-def add_denuncia(denunciante, titulo, descripcion, ubicacion):
-    try:
-        ahora = get_fecha_hora_venezuela()
-        supabase.table("denuncias").insert({"denunciante": denunciante or "Anonimo", "titulo": titulo, "descripcion": descripcion, "ubicacion": ubicacion, "fecha": ahora.strftime("%d/%m/%Y"), "estatus": "Pendiente"}).execute()
-        return True
-    except: return False
-
-def update_denuncia_status(id_, status):
-    try: supabase.table("denuncias").update({"estatus": status}).eq("id", id_).execute(); return True
-    except: return False
-
-def delete_denuncia(id_):
-    try: supabase.table("denuncias").delete().eq("id", id_).execute(); return True
-    except: return False
-
-def get_opiniones(aprobadas=True):
-    try:
-        if aprobadas:
-            response = supabase.table("opiniones").select("*").eq("aprobada", True).order("id", desc=True).execute()
-        else:
-            response = supabase.table("opiniones").select("*").order("id", desc=True).execute()
-        return pd.DataFrame(response.data) if response.data else pd.DataFrame()
-    except: return pd.DataFrame()
-
-def add_opinion(usuario, comentario, calificacion):
-    try:
-        ahora = get_fecha_hora_venezuela()
-        supabase.table("opiniones").insert({"usuario": usuario, "comentario": comentario, "calificacion": calificacion, "fecha": ahora.strftime("%d/%m/%Y %H:%M"), "aprobada": False}).execute()
-        return True
-    except: return False
-
-def approve_opinion(id_):
-    try: supabase.table("opiniones").update({"aprobada": True}).eq("id", id_).execute(); return True
-    except: return False
-
-def delete_opinion(id_):
-    try: supabase.table("opiniones").delete().eq("id", id_).execute(); return True
-    except: return False
-
-def get_personajes():
-    try:
-        response = supabase.table("personajes").select("*").order("id", desc=True).execute()
-        return pd.DataFrame(response.data) if response.data else pd.DataFrame()
-    except: return pd.DataFrame()
-
-def add_personaje(nombre, descripcion, imagen, fecha):
-    try:
-        supabase.table("personajes").insert({"nombre": nombre, "descripcion": descripcion, "imagen_url": subir_imagen_storage(imagen, "personajes") if imagen else None, "fecha": fecha, "activo": True}).execute()
-        return True
-    except: return False
-
-def update_personaje(id_, nombre, descripcion, imagen, fecha):
-    try:
-        img_url = None
-        if imagen: img_url = subir_imagen_storage(imagen, "personajes")
-        else:
-            existing = supabase.table("personajes").select("imagen_url").eq("id", id_).execute()
-            if existing.data: img_url = existing.data[0].get("imagen_url")
-        supabase.table("personajes").update({"nombre": nombre, "descripcion": descripcion, "imagen_url": img_url, "fecha": fecha}).eq("id", id_).execute()
-        return True
-    except: return False
-
-def delete_personaje(id_):
-    try: supabase.table("personajes").delete().eq("id", id_).execute(); return True
-    except: return False
-
-def get_crimen_no_paga():
-    try:
-        response = supabase.table("crimen_no_paga").select("*").order("id", desc=True).execute()
-        return pd.DataFrame(response.data) if response.data else pd.DataFrame()
-    except: return pd.DataFrame()
-
-def add_crimen_no_paga(titulo, descripcion, imagenes):
-    try:
-        ahora = get_fecha_hora_venezuela()
-        supabase.table("crimen_no_paga").insert({"titulo": titulo, "descripcion": descripcion, "imagenes_url": subir_multiples_imagenes(imagenes, "crimen") if imagenes else [], "fecha": ahora.strftime("%d/%m/%Y")}).execute()
-        return True
-    except: return False
-
-def update_crimen_no_paga(id_, titulo, descripcion, imagenes):
-    try:
-        imagenes_urls = subir_multiples_imagenes(imagenes, "crimen") if imagenes else None
-        if not imagenes_urls:
-            existing = supabase.table("crimen_no_paga").select("imagenes_url").eq("id", id_).execute()
-            if existing.data: imagenes_urls = existing.data[0].get("imagenes_url")
-        supabase.table("crimen_no_paga").update({"titulo": titulo, "descripcion": descripcion, "imagenes_url": imagenes_urls}).eq("id", id_).execute()
-        return True
-    except: return False
-
-def delete_crimen_no_paga(id_):
-    try: supabase.table("crimen_no_paga").delete().eq("id", id_).execute(); return True
-    except: return False
-
-def get_logo():
-    try:
-        response = supabase.table("configuracion").select("logo_url").eq("id", 1).execute()
-        return response.data[0].get("logo_url") if response.data else None
-    except: return None
-
-def save_logo(url):
-    try: supabase.table("configuracion").update({"logo_url": url}).eq("id", 1).execute(); return True
-    except: return False
-
-def inicializar_configuracion():
-    try:
-        response = supabase.table("configuracion").select("*").eq("id", 1).execute()
-        if not response.data: supabase.table("configuracion").insert({"id": 1, "logo_url": None, "dolar": 55.0}).execute()
-    except: pass
-
-inicializar_configuracion()
+import tempfile
 
 # ============================================
 # DETECTAR DISPOSITIVO MOVIL
@@ -785,12 +18,45 @@ inicializar_configuracion()
 def is_mobile():
     try:
         user_agent = st.context.headers.get('User-Agent', '').lower()
-        mobile_keywords = ['android', 'iphone', 'ipad', 'mobile']
-        return any(k in user_agent for k in mobile_keywords)
+        mobile_keywords = ['android', 'iphone', 'ipad', 'ipod', 'windows phone', 'mobile', 'blackberry', 'opera mini', 'iemobile']
+        return any(keyword in user_agent for keyword in mobile_keywords)
     except:
         return False
 
 es_movil = is_mobile()
+
+# ============================================
+# ESTILOS PARA MOVIL
+# ============================================
+if es_movil:
+    st.markdown("""
+    <style>
+    .main > div {
+        padding: 8px !important;
+        margin: 5px 0 !important;
+    }
+    .stButton > button {
+        padding: 6px 12px !important;
+        font-size: 0.85em !important;
+    }
+    h1 {
+        font-size: 1.4em !important;
+    }
+    h2, h3 {
+        font-size: 1.1em !important;
+    }
+    .stats-panel {
+        padding: 8px !important;
+    }
+    .streamlit-expanderHeader {
+        font-size: 0.85em !important;
+        padding: 6px !important;
+    }
+    [data-testid="stSidebar"] {
+        min-width: 220px !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
 
 # ============================================
 # OCULTAR ELEMENTOS DE DESARROLLO
@@ -802,63 +68,792 @@ footer {visibility: hidden !important;}
 .stDeployButton {display: none !important;}
 header {visibility: hidden !important;}
 [data-testid="stToolbar"] {display: none !important;}
+[data-testid="stDecoration"] {display: none !important;}
+[data-testid="stStatusWidget"] {display: none !important;}
+.stAppDeployButton {display: none !important;}
+.viewerBadge_container__1QSob {display: none !important;}
+.stVersion {display: none !important;}
+.stApp > header {display: none !important;}
+[data-testid="collapsedControl"] {display: none !important;}
 </style>
 """, unsafe_allow_html=True)
 
 # ============================================
 # URL DE LA APP
 # ============================================
-APP_URL = "https://santa-teresa-digital.streamlit.app/"
+APP_URL = "https://santateresaldia.streamlit.app/"
 
 # ============================================
 # CONFIGURACION DE PAGINA
 # ============================================
-st.set_page_config(page_title="Santa Teresa al Dia", page_icon="🇻🇪", layout="wide")
+st.set_page_config(
+    page_title="Santa Teresa al Dia",
+    page_icon="🇻🇪",
+    layout="wide"
+)
 
+# ============================================
+# ZONA HORARIA
+# ============================================
+CARACAS_TZ = pytz.timezone('America/Caracas')
+
+def get_fecha_hora_venezuela():
+    ahora_utc = datetime.now(pytz.UTC)
+    ahora_caracas = ahora_utc.astimezone(CARACAS_TZ)
+    return ahora_caracas
+
+# ============================================
+# CONEXION A BASE DE DATOS
+# ============================================
+def init_connection():
+    try:
+        if "DATABASE_URL" in st.secrets:
+            conn = st.connection("postgresql", type="sql", url=st.secrets["DATABASE_URL"])
+        else:
+            st.error("Error de configuracion.")
+            st.stop()
+        test_query = conn.query("SELECT 1 as test", ttl=0)
+        if test_query.empty:
+            st.error("Error de conexion.")
+            st.stop()
+        return conn
+    except Exception:
+        st.error("Error de conexion.")
+        st.stop()
+
+conn = init_connection()
+
+# ============================================
+# CREAR TABLAS
+# ============================================
+def crear_tablas_si_no_existen():
+    try:
+        with conn.session as s:
+            s.execute(text("""
+            CREATE TABLE IF NOT EXISTS noticias (
+                id SERIAL PRIMARY KEY,
+                titulo TEXT,
+                categoria TEXT,
+                contenido TEXT,
+                imagen_url TEXT,
+                fecha TEXT,
+                autor TEXT
+            )
+            """))
+            
+            s.execute(text("""
+            CREATE TABLE IF NOT EXISTS negocios (
+                id SERIAL PRIMARY KEY,
+                nombre TEXT,
+                categoria TEXT,
+                resena TEXT,
+                imagen_url TEXT,
+                direccion TEXT,
+                telefono TEXT,
+                horario TEXT,
+                fecha TEXT
+            )
+            """))
+            
+            s.execute(text("""
+            CREATE TABLE IF NOT EXISTS reflexiones (
+                id SERIAL PRIMARY KEY,
+                titulo TEXT,
+                contenido TEXT,
+                versiculo TEXT,
+                autor TEXT,
+                fecha TEXT,
+                activo BOOLEAN DEFAULT TRUE
+            )
+            """))
+            
+            s.execute(text("""
+            CREATE TABLE IF NOT EXISTS cronicas (
+                id SERIAL PRIMARY KEY,
+                titulo TEXT,
+                contenido TEXT,
+                autor TEXT,
+                fecha TEXT,
+                lugar TEXT,
+                estado TEXT
+            )
+            """))
+            
+            s.execute(text("""
+            CREATE TABLE IF NOT EXISTS videos (
+                id SERIAL PRIMARY KEY,
+                titulo TEXT,
+                video_data TEXT,
+                formato TEXT,
+                fecha TEXT
+            )
+            """))
+            
+            s.execute(text("""
+            CREATE TABLE IF NOT EXISTS musicas (
+                id SERIAL PRIMARY KEY,
+                titulo TEXT,
+                audio_data TEXT,
+                formato TEXT,
+                fecha TEXT
+            )
+            """))
+            
+            s.execute(text("""
+            CREATE TABLE IF NOT EXISTS denuncias (
+                id SERIAL PRIMARY KEY,
+                denunciante TEXT,
+                titulo TEXT,
+                descripcion TEXT,
+                ubicacion TEXT,
+                fecha TEXT,
+                estatus TEXT DEFAULT 'Pendiente'
+            )
+            """))
+            
+            s.execute(text("""
+            CREATE TABLE IF NOT EXISTS opiniones (
+                id SERIAL PRIMARY KEY,
+                usuario TEXT,
+                comentario TEXT,
+                calificacion INTEGER,
+                fecha TEXT,
+                aprobada BOOLEAN DEFAULT FALSE
+            )
+            """))
+            
+            s.execute(text("""
+            CREATE TABLE IF NOT EXISTS visitas (
+                id INTEGER PRIMARY KEY,
+                conteo INTEGER DEFAULT 1500
+            )
+            """))
+            
+            s.execute(text("""
+            CREATE TABLE IF NOT EXISTS configuracion (
+                id INTEGER PRIMARY KEY,
+                logo_url TEXT,
+                dolar REAL DEFAULT 489.55
+            )
+            """))
+            
+            res = s.execute(text("SELECT COUNT(*) FROM visitas WHERE id = 1")).fetchone()
+            if res[0] == 0:
+                s.execute(text("INSERT INTO visitas (id, conteo) VALUES (1, 1500)"))
+            
+            res2 = s.execute(text("SELECT COUNT(*) FROM configuracion WHERE id = 1")).fetchone()
+            if res2[0] == 0:
+                s.execute(text("INSERT INTO configuracion (id, logo_url, dolar) VALUES (1, NULL, 489.55)"))
+            
+            res3 = s.execute(text("SELECT COUNT(*) FROM cronicas")).fetchone()
+            if res3[0] == 0:
+                cronicas_iniciales = [
+                    ("Los Valles del Tuy", "Los Valles del Tuy fueron testigos de importantes batallas por la independencia.", "Cronista", "1781", "Valles del Tuy", "Miranda"),
+                    ("La Batalla de Carabobo", "El 24 de junio de 1821, el Ejercito Patriota liderado por Simon Bolivar derroto a las fuerzas realistas.", "Cronista", "1821", "Campo de Carabobo", "Carabobo"),
+                    ("Nacimiento del Libertador", "Simon Bolivar nacio en Caracas el 24 de julio de 1783.", "Cronista", "1783", "Caracas", "Distrito Capital")
+                ]
+                for c in cronicas_iniciales:
+                    s.execute(text("INSERT INTO cronicas (titulo, contenido, autor, fecha, lugar, estado) VALUES (:t, :c, :a, :f, :l, :e)"),
+                             {"t": c[0], "c": c[1], "a": c[2], "f": c[3], "l": c[4], "e": c[5]})
+            
+            res4 = s.execute(text("SELECT COUNT(*) FROM reflexiones")).fetchone()
+            if res4[0] == 0:
+                s.execute(text("""
+                    INSERT INTO reflexiones (titulo, contenido, versiculo, autor, fecha, activo)
+                    VALUES ('La Paz de Dios', 
+                    'No te angusties por nada. Presenta tus peticiones delante de Dios.', 
+                    'Filipenses 4:6-7', 
+                    'Ministerio', 
+                    '2026-01-01', 
+                    TRUE)
+                """))
+            
+            res5 = s.execute(text("SELECT COUNT(*) FROM noticias")).fetchone()
+            if res5[0] == 0:
+                fecha_actual = datetime.now().strftime("%d/%m/%Y")
+                noticias_iniciales = [
+                    ("Bienvenidos", "Nacional", "Un espacio para mantenernos informados.", fecha_actual, "Admin"),
+                    ("Santa Teresa progresa", "Nacional", "Nuestra ciudad sigue creciendo.", fecha_actual, "Admin"),
+                    ("Vinotinto se prepara", "Deportes", "La seleccion continua su preparacion.", fecha_actual, "Admin"),
+                    ("Panorama global", "Internacional", "Analisis de los principales sucesos.", fecha_actual, "Admin")
+                ]
+                for n in noticias_iniciales:
+                    s.execute(text("INSERT INTO noticias (titulo, categoria, contenido, fecha, autor) VALUES (:t, :c, :cont, :f, :a)"),
+                             {"t": n[0], "c": n[1], "cont": n[2], "f": n[3], "a": n[4]})
+            
+            s.commit()
+            return True
+    except Exception:
+        return False
+
+crear_tablas_si_no_existen()
+
+# ============================================
+# FUNCIONES DE CONVERSION
+# ============================================
+def video_a_base64(file):
+    if file:
+        try:
+            bytes_data = file.read()
+            if len(bytes_data) > 50 * 1024 * 1024:
+                st.error("Video muy grande (maximo 50 MB)")
+                return None
+            return base64.b64encode(bytes_data).decode()
+        except Exception:
+            return None
+    return None
+
+def audio_a_base64(file):
+    if file:
+        try:
+            bytes_data = file.read()
+            if len(bytes_data) > 20 * 1024 * 1024:
+                st.error("Audio muy grande (maximo 20 MB)")
+                return None
+            return base64.b64encode(bytes_data).decode()
+        except Exception:
+            return None
+    return None
+
+def img_a_base64(file):
+    if file:
+        try:
+            img = Image.open(file)
+            if img.mode in ("RGBA", "P"):
+                img = img.convert("RGB")
+            img.thumbnail((800, 800))
+            buf = io.BytesIO()
+            img.save(buf, format="JPEG", quality=70)
+            return f"data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode()}"
+        except Exception:
+            return None
+    return None
+
+def mostrar_video(video_data, formato):
+    try:
+        video_bytes = base64.b64decode(video_data)
+        with tempfile.NamedTemporaryFile(delete=False, suffix=f".{formato}") as tmp:
+            tmp.write(video_bytes)
+            tmp_path = tmp.name
+        if es_movil:
+            st.video(tmp_path)
+        else:
+            st.markdown('<div style="max-width: 500px; margin: 0 auto;">', unsafe_allow_html=True)
+            st.video(tmp_path)
+            st.markdown('</div>', unsafe_allow_html=True)
+        os.unlink(tmp_path)
+    except Exception:
+        st.error("Error al cargar video")
+
+def mostrar_audio(audio_data, formato):
+    try:
+        audio_bytes = base64.b64decode(audio_data)
+        with tempfile.NamedTemporaryFile(delete=False, suffix=f".{formato}") as tmp:
+            tmp.write(audio_bytes)
+            tmp_path = tmp.name
+        st.audio(tmp_path)
+        os.unlink(tmp_path)
+    except Exception:
+        st.error("Error al cargar audio")
+
+# ============================================
+# FUNCION DOLAR
+# ============================================
+def get_dolar():
+    try:
+        res = conn.query("SELECT dolar FROM configuracion WHERE id = 1", ttl=0)
+        if not res.empty:
+            return float(res.iloc[0,0])
+        return 489.55
+    except:
+        return 489.55
+
+def actualizar_dolar_manual(nuevo_valor):
+    try:
+        with conn.session as s:
+            s.execute(text("UPDATE configuracion SET dolar = :p WHERE id = 1"), {"p": nuevo_valor})
+            s.commit()
+        return True
+    except:
+        return False
+
+dolar = get_dolar()
+
+# ============================================
+# FUNCIONES GENERALES
+# ============================================
+def actualizar_visitas():
+    try:
+        with conn.session as s:
+            s.execute(text("UPDATE visitas SET conteo = conteo + 1 WHERE id = 1"))
+            s.commit()
+    except:
+        pass
+
+def get_visitas():
+    try:
+        res = conn.query("SELECT conteo FROM visitas WHERE id = 1", ttl=0)
+        if not res.empty:
+            return int(res.iloc[0,0])
+        return 1500
+    except:
+        return 1500
+
+def get_logo():
+    try:
+        res = conn.query("SELECT logo_url FROM configuracion WHERE id = 1", ttl=0)
+        if not res.empty and res.iloc[0,0]:
+            return res.iloc[0,0]
+        return None
+    except:
+        return None
+
+def save_logo(url):
+    try:
+        with conn.session as s:
+            s.execute(text("UPDATE configuracion SET logo_url = :l WHERE id = 1"), {"l": url})
+            s.commit()
+        return True
+    except:
+        return False
+
+# ============================================
+# NOTICIAS
+# ============================================
+def add_noticia(titulo, categoria, contenido, imagen):
+    try:
+        ahora = get_fecha_hora_venezuela()
+        img_url = img_a_base64(imagen) if imagen else None
+        with conn.session as s:
+            s.execute(text("""
+                INSERT INTO noticias (titulo, categoria, contenido, imagen_url, fecha, autor)
+                VALUES (:t, :c, :cont, :i, :f, 'Admin')
+            """), {"t": titulo, "c": categoria, "cont": contenido, "i": img_url, "f": ahora.strftime("%d/%m/%Y")})
+            s.commit()
+        return True
+    except:
+        return False
+
+def get_noticias(categoria=None):
+    try:
+        if categoria and categoria != "Todas":
+            return conn.query("SELECT * FROM noticias WHERE categoria = :cat ORDER BY id DESC", 
+                            params={"cat": categoria}, ttl=0)
+        else:
+            return conn.query("SELECT * FROM noticias ORDER BY id DESC", ttl=0)
+    except:
+        return pd.DataFrame()
+
+def delete_noticia(id_):
+    try:
+        with conn.session as s:
+            s.execute(text("DELETE FROM noticias WHERE id = :id"), {"id": id_})
+            s.commit()
+        return True
+    except:
+        return False
+
+# ============================================
+# NEGOCIOS
+# ============================================
+def add_negocio(nombre, categoria, resena, direccion, telefono, horario, imagen):
+    try:
+        ahora = get_fecha_hora_venezuela()
+        img_url = img_a_base64(imagen) if imagen else None
+        with conn.session as s:
+            s.execute(text("""
+                INSERT INTO negocios (nombre, categoria, resena, imagen_url, direccion, telefono, horario, fecha)
+                VALUES (:n, :c, :r, :i, :d, :t, :h, :f)
+            """), {"n": nombre, "c": categoria, "r": resena, "i": img_url, "d": direccion, "t": telefono, "h": horario, "f": ahora.strftime("%d/%m/%Y")})
+            s.commit()
+        return True
+    except:
+        return False
+
+def get_negocios():
+    try:
+        return conn.query("SELECT * FROM negocios ORDER BY id DESC", ttl=0)
+    except:
+        return pd.DataFrame()
+
+def delete_negocio(id_):
+    try:
+        with conn.session as s:
+            s.execute(text("DELETE FROM negocios WHERE id = :id"), {"id": id_})
+            s.commit()
+        return True
+    except:
+        return False
+
+# ============================================
+# REFLEXIONES
+# ============================================
+def add_reflexion(titulo, contenido, versiculo):
+    try:
+        ahora = get_fecha_hora_venezuela()
+        with conn.session as s:
+            s.execute(text("UPDATE reflexiones SET activo = FALSE"))
+            s.execute(text("""
+                INSERT INTO reflexiones (titulo, contenido, versiculo, autor, fecha, activo)
+                VALUES (:t, :c, :v, 'Admin', :f, TRUE)
+            """), {"t": titulo, "c": contenido, "v": versiculo, "f": ahora.strftime("%d/%m/%Y")})
+            s.commit()
+        return True
+    except:
+        return False
+
+def get_reflexion_activa():
+    try:
+        df = conn.query("SELECT * FROM reflexiones WHERE activo = TRUE LIMIT 1", ttl=0)
+        if not df.empty:
+            return df.iloc[0]
+        return None
+    except:
+        return None
+
+def get_reflexiones():
+    try:
+        return conn.query("SELECT * FROM reflexiones ORDER BY id DESC", ttl=0)
+    except:
+        return pd.DataFrame()
+
+def delete_reflexion(id_):
+    try:
+        with conn.session as s:
+            s.execute(text("DELETE FROM reflexiones WHERE id = :id"), {"id": id_})
+            s.commit()
+        return True
+    except:
+        return False
+
+# ============================================
+# CRONICAS
+# ============================================
+def add_cronica(titulo, contenido, lugar, estado):
+    try:
+        ahora = get_fecha_hora_venezuela()
+        with conn.session as s:
+            s.execute(text("""
+                INSERT INTO cronicas (titulo, contenido, autor, fecha, lugar, estado)
+                VALUES (:t, :c, 'Admin', :f, :l, :e)
+            """), {"t": titulo, "c": contenido, "f": ahora.strftime("%d/%m/%Y"), "l": lugar, "e": estado})
+            s.commit()
+        return True
+    except:
+        return False
+
+def get_cronicas(estado=None):
+    try:
+        if estado and estado != "Todos":
+            return conn.query("SELECT * FROM cronicas WHERE estado = :e ORDER BY id DESC", 
+                            params={"e": estado}, ttl=0)
+        else:
+            return conn.query("SELECT * FROM cronicas ORDER BY id DESC", ttl=0)
+    except:
+        return pd.DataFrame()
+
+def delete_cronica(id_):
+    try:
+        with conn.session as s:
+            s.execute(text("DELETE FROM cronicas WHERE id = :id"), {"id": id_})
+            s.commit()
+        return True
+    except:
+        return False
+
+# ============================================
+# VIDEOS
+# ============================================
+def add_video(titulo, archivo_video):
+    try:
+        ahora = get_fecha_hora_venezuela()
+        video_data = video_a_base64(archivo_video)
+        if video_data:
+            formato = archivo_video.type.split("/")[-1] if archivo_video.type else "mp4"
+            with conn.session as s:
+                s.execute(text("""
+                    INSERT INTO videos (titulo, video_data, formato, fecha)
+                    VALUES (:t, :v, :fmt, :f)
+                """), {"t": titulo, "v": video_data, "fmt": formato, "f": ahora.strftime("%d/%m/%Y")})
+                s.commit()
+            return True
+        return False
+    except Exception:
+        return False
+
+def get_videos():
+    try:
+        return conn.query("SELECT * FROM videos ORDER BY id DESC", ttl=0)
+    except:
+        return pd.DataFrame()
+
+def delete_video(id_):
+    try:
+        with conn.session as s:
+            s.execute(text("DELETE FROM videos WHERE id = :id"), {"id": id_})
+            s.commit()
+        return True
+    except:
+        return False
+
+# ============================================
+# MUSICA
+# ============================================
+def add_musica(titulo, archivo_audio):
+    try:
+        ahora = get_fecha_hora_venezuela()
+        audio_data = audio_a_base64(archivo_audio)
+        if audio_data:
+            formato = archivo_audio.type.split("/")[-1] if archivo_audio.type else "mp3"
+            with conn.session as s:
+                s.execute(text("""
+                    INSERT INTO musicas (titulo, audio_data, formato, fecha)
+                    VALUES (:t, :a, :fmt, :f)
+                """), {"t": titulo, "a": audio_data, "fmt": formato, "f": ahora.strftime("%d/%m/%Y")})
+                s.commit()
+            return True
+        return False
+    except Exception:
+        return False
+
+def get_musicas():
+    try:
+        return conn.query("SELECT * FROM musicas ORDER BY id DESC", ttl=0)
+    except:
+        return pd.DataFrame()
+
+def delete_musica(id_):
+    try:
+        with conn.session as s:
+            s.execute(text("DELETE FROM musicas WHERE id = :id"), {"id": id_})
+            s.commit()
+        return True
+    except:
+        return False
+
+# ============================================
+# DENUNCIAS
+# ============================================
+def add_denuncia(denunciante, titulo, descripcion, ubicacion):
+    try:
+        ahora = get_fecha_hora_venezuela()
+        with conn.session as s:
+            s.execute(text("""
+                INSERT INTO denuncias (denunciante, titulo, descripcion, ubicacion, fecha, estatus)
+                VALUES (:d, :t, :desc, :u, :f, 'Pendiente')
+            """), {"d": denunciante or "Anonimo", "t": titulo, "desc": descripcion, "u": ubicacion, "f": ahora.strftime("%d/%m/%Y")})
+            s.commit()
+        return True
+    except:
+        return False
+
+def get_denuncias():
+    try:
+        return conn.query("SELECT * FROM denuncias ORDER BY id DESC", ttl=0)
+    except:
+        return pd.DataFrame()
+
+def update_denuncia_status(id_, status):
+    try:
+        with conn.session as s:
+            s.execute(text("UPDATE denuncias SET estatus = :e WHERE id = :id"), {"e": status, "id": id_})
+            s.commit()
+        return True
+    except:
+        return False
+
+def delete_denuncia(id_):
+    try:
+        with conn.session as s:
+            s.execute(text("DELETE FROM denuncias WHERE id = :id"), {"id": id_})
+            s.commit()
+        return True
+    except:
+        return False
+
+# ============================================
+# OPINIONES
+# ============================================
+def add_opinion(usuario, comentario, calificacion):
+    try:
+        ahora = get_fecha_hora_venezuela()
+        with conn.session as s:
+            s.execute(text("""
+                INSERT INTO opiniones (usuario, comentario, calificacion, fecha, aprobada)
+                VALUES (:u, :c, :cal, :f, FALSE)
+            """), {"u": usuario, "c": comentario, "cal": calificacion, "f": ahora.strftime("%d/%m/%Y %H:%M")})
+            s.commit()
+        return True
+    except:
+        return False
+
+def get_opiniones(aprobadas=True):
+    try:
+        if aprobadas:
+            return conn.query("SELECT * FROM opiniones WHERE aprobada = TRUE ORDER BY id DESC", ttl=0)
+        else:
+            return conn.query("SELECT * FROM opiniones ORDER BY id DESC", ttl=0)
+    except:
+        return pd.DataFrame()
+
+def approve_opinion(id_):
+    try:
+        with conn.session as s:
+            s.execute(text("UPDATE opiniones SET aprobada = TRUE WHERE id = :id"), {"id": id_})
+            s.commit()
+        return True
+    except:
+        return False
+
+def delete_opinion(id_):
+    try:
+        with conn.session as s:
+            s.execute(text("DELETE FROM opiniones WHERE id = :id"), {"id": id_})
+            s.commit()
+        return True
+    except:
+        return False
+
+# ============================================
+# CONTADOR DE VISITAS
+# ============================================
 if 'visitante_contado' not in st.session_state:
     actualizar_visitas()
     st.session_state.visitante_contado = True
 
+visitas = get_visitas()
+
 # ============================================
-# ESTILOS - CON FONDO DE IMAGEN
+# ESTILOS PRINCIPALES
 # ============================================
-st.markdown(f"""
+st.markdown("""
 <style>
-.stApp {{
-    background: linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.75)), url('{FONDO_URL}') !important;
-    background-size: cover !important;
-    background-position: center !important;
-    background-attachment: fixed !important;
-}}
-.block-container {{
-    background-color: rgba(0, 0, 0, 0.85) !important;
-    border-radius: 20px !important;
-    padding: 20px !important;
-}}
-*, .main, .main p, .main span, .main div, .main label, .stMarkdown {{
-    color: #FFFFFF !important;
-    font-weight: bold !important;
-}}
-.main h1, .main h2, .main h3, .main h4 {{ color: #FFD700 !important; }}
-a {{ color: #FFD700 !important; text-decoration: underline !important; }}
-div[data-testid="stTabs"] button {{
-    background-color: #1a1a1a !important;
-    border: 1px solid #FFD700 !important;
+.stApp {
+    background: linear-gradient(180deg, #FFD700 0%, #00247D 50%, #CF142B 100%);
+}
+.main > div {
+    background-color: rgba(0,0,0,0.7);
+    border-radius: 15px;
+    padding: 20px;
+    margin: 10px 0;
+}
+[data-testid="stSidebar"] {
+    background-color: rgba(0,0,0,0.85) !important;
+    border-right: 3px solid #FFD700;
+}
+[data-testid="stSidebar"] * {
     color: white !important;
-    border-radius: 10px !important;
-}}
-div[data-testid="stTabs"] button:hover {{ background-color: #FFD700 !important; color: black !important; }}
-.streamlit-expanderHeader {{ background-color: #1a1a1a !important; border-left: 4px solid #FFD700 !important; color: #FFD700 !important; }}
-[data-testid="stSidebar"] {{ background: linear-gradient(180deg, #87CEEB 0%, #4682B4 100%) !important; border-right: 3px solid #FFD700 !important; }}
-[data-testid="stSidebar"] * {{ color: #1a1a2e !important; }}
-input, textarea {{ background-color: #f0f0f0 !important; color: #000000 !important; border: 2px solid #FFD700 !important; border-radius: 12px !important; }}
-.stButton > button {{ background: linear-gradient(135deg, #FFD700, #CF142B) !important; color: white !important; border-radius: 25px !important; }}
-.bronze-footer {{ background: linear-gradient(145deg, #8c6a31, #5d431a) !important; border: 5px solid #d4af37 !important; padding: 35px 25px !important; border-radius: 20px !important; text-align: center !important; margin-top: 50px !important; }}
-.bronze-footer p {{ color: #ffd700 !important; }}
-.stInfo, .stSuccess, .stWarning, .stError {{ background-color: rgba(0,0,0,0.8) !important; color: white !important; }}
-[data-testid="stMetricValue"] {{ color: #FFD700 !important; font-size: 1.5rem !important; }}
+}
+h1, h2, h3, h4 {
+    color: #FFD700 !important;
+}
+p, span, label {
+    color: white !important;
+}
+.stButton > button {
+    background: linear-gradient(135deg, #FFD700, #CF142B);
+    color: white !important;
+    border: none;
+    font-weight: bold;
+    border-radius: 25px;
+}
+input, textarea, .stSelectbox {
+    background-color: rgba(255,255,255,0.95) !important;
+    color: black !important;
+    border-radius: 12px;
+    border: 2px solid #FFD700 !important;
+}
+.stats-panel {
+    background: rgba(0,0,0,0.6);
+    padding: 15px;
+    border-radius: 20px;
+    border: 2px solid #FFD700;
+    text-align: center;
+    margin-bottom: 20px;
+}
+.bronze-footer {
+    background: linear-gradient(145deg, #8c6a31, #5d431a);
+    border: 5px solid #d4af37;
+    padding: 35px 25px;
+    border-radius: 20px;
+    text-align: center;
+    margin-top: 50px;
+}
+.bronze-footer p {
+    color: #ffd700 !important;
+    font-family: 'Times New Roman', serif;
+    font-weight: bold;
+}
+.bronze-footer .titulo {
+    font-size: 1.8em;
+    letter-spacing: 4px;
+}
+.screw {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    background: radial-gradient(circle at 30% 30%, #bbb, #444);
+    border-radius: 50%;
+    box-shadow: 2px 2px 6px rgba(0,0,0,0.6);
+    border: 1px solid #d4af37;
+}
+.screw-tl { top: 15px; left: 15px; }
+.screw-tr { top: 15px; right: 15px; }
+.screw-bl { bottom: 15px; left: 15px; }
+.screw-br { bottom: 15px; right: 15px; }
+.streamlit-expanderHeader {
+    background-color: rgba(0,0,0,0.5);
+    border-radius: 10px;
+    border-left: 4px solid #FFD700;
+    font-weight: bold;
+}
+.share-row {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin: 15px 0;
+}
+.share-btn {
+    display: inline-block;
+    padding: 8px 20px;
+    border-radius: 25px;
+    text-align: center;
+    text-decoration: none;
+    font-weight: bold;
+    color: white;
+    min-width: 110px;
+}
+.share-wa { background: #25D366; }
+.share-fb { background: #1877F2; }
+.share-ig { background: linear-gradient(45deg, #f09433, #d62976); }
+.share-copy { background: #3498db; }
+.stTabs [data-baseweb="tab-list"] {
+    gap: 8px;
+    background-color: rgba(0,0,0,0.5);
+    border-radius: 15px;
+    padding: 8px;
+}
+.stTabs [data-baseweb="tab"] {
+    background-color: rgba(0,0,0,0.7);
+    border-radius: 12px;
+    color: #FFD700 !important;
+    font-weight: bold;
+    padding: 10px 25px;
+}
+.stTabs [aria-selected="true"] {
+    background: linear-gradient(135deg, #FFD700, #CF142B) !important;
+    color: white !important;
+}
 </style>
 """, unsafe_allow_html=True)
+
+# ============================================
+# FECHA Y HORA
+# ============================================
+ahora = get_fecha_hora_venezuela()
+dias = ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "Domingo"]
+meses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
 
 # ============================================
 # LOGO
@@ -868,92 +863,66 @@ if logo:
     st.markdown(f'<div style="text-align: center;"><img src="{logo}" style="max-width: 200px;"></div>', unsafe_allow_html=True)
 
 # ============================================
+# ENCABEZADO CON FOTO DE FONDO DE SANTA TERESA DEL TUY
+# ============================================
+# URL de una imagen real de Santa Teresa del Tuy
+# Puedes cambiarla por la URL de la foto real que tengas
+fondo_santa_teresa_url = "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Flag_of_Venezuela_%28state%29.svg/1200px-Flag_of_Venezuela_%28state%29.svg.png"
+
+st.markdown(f"""
+<div style="text-align: center; margin-bottom: 20px;">
+    <div style="background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), 
+                url('{fondo_santa_teresa_url}');
+                background-size: cover;
+                background-position: center;
+                border-radius: 20px;
+                padding: 50px 20px;
+                border: 2px solid #FFD700;">
+        <h1 style="color: white; text-shadow: 3px 3px 6px black;">Santa Teresa al Dia</h1>
+        <p style="color: white; text-shadow: 2px 2px 4px black;">Informacion, Cultura y Fe</p>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+# ============================================
 # BOTONES DE COMPARTIR
 # ============================================
 st.markdown(f"""
-<div style="display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin: 15px 0;">
-    <a href="https://api.whatsapp.com/send?text=Santa Teresa al Dia - {APP_URL}" target="_blank" style="display: inline-block; padding: 10px 25px; border-radius: 25px; background: #25D366;">📱 WhatsApp</a>
-    <a href="https://www.facebook.com/sharer/sharer.php?u={APP_URL}" target="_blank" style="display: inline-block; padding: 10px 25px; border-radius: 25px; background: #1877F2;">📘 Facebook</a>
-    <a href="https://www.instagram.com/" target="_blank" style="display: inline-block; padding: 10px 25px; border-radius: 25px; background: linear-gradient(45deg, #f09433, #d62976);">📸 Instagram</a>
-    <button id="copyButton" style="display: inline-block; padding: 10px 25px; border-radius: 25px; background: #3498db; border: none; cursor: pointer;">📋 Copiar</button>
+<div class="share-row">
+    <a href="https://api.whatsapp.com/send?text=Santa Teresa al Dia - {APP_URL}" target="_blank" class="share-btn share-wa">WhatsApp</a>
+    <a href="https://www.facebook.com/sharer/sharer.php?u={APP_URL}" target="_blank" class="share-btn share-fb">Facebook</a>
+    <button onclick="copyToClipboard('{APP_URL}')" class="share-btn share-ig">Instagram</button>
+    <button onclick="copyToClipboard('{APP_URL}')" class="share-btn share-copy">Copiar</button>
 </div>
 <script>
-document.getElementById('copyButton').addEventListener('click', function() {{
-    navigator.clipboard.writeText('{APP_URL}');
-    alert('Enlace copiado: {APP_URL}');
-}});
+function copyToClipboard(text) {{
+    navigator.clipboard.writeText(text);
+    alert("Enlace copiado!");
+}}
 </script>
 """, unsafe_allow_html=True)
 
 st.markdown("---")
 
 # ============================================
-# ENCABEZADO PRINCIPAL
+# PANEL SUPERIOR
 # ============================================
-ahora = get_fecha_hora_venezuela()
-dias = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
-meses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
-visitas = get_visitas()
-dolar = get_dolar()
-hora_str = ahora.strftime("%I:%M %p").lstrip("0")
-total_likes = obtener_total_likes()
-
-if 'usuario_id_permanente' not in st.session_state:
-    query_params = st.query_params
-    if 'uid' in query_params:
-        st.session_state.usuario_id_permanente = query_params['uid']
-    else:
-        nuevo_id = hashlib.md5(f"{time.time()}_{uuid.uuid4()}".encode()).hexdigest()
-        st.query_params['uid'] = nuevo_id
-        st.session_state.usuario_id_permanente = nuevo_id
-
-usuario_id_permanente = st.session_state.usuario_id_permanente
-ya_like = ya_dio_like(usuario_id_permanente)
-
 st.markdown(f"""
-<div style="background: linear-gradient(135deg, #1a1a1a, #2a2a2a); border-radius: 20px; padding: 30px 20px; border: 2px solid #FFD700; margin-bottom: 20px; text-align: center;">
-    <div style="font-size: 2.2em; font-weight: bold; color: #FFD700;">Santa Teresa al Dia</div>
-    <div style="font-size: 1.2em; margin-bottom: 20px;">Informacion, Cultura y Fe de nuestro pueblo</div>
-    <div style="font-size: 0.95em; color: #FFD700;">⭐ {dias[ahora.weekday()]}, {ahora.day} de {meses[ahora.month-1]} de {ahora.year} ⭐</div>
-    <div style="font-size: 1.05em;">🕐 {hora_str}</div>
-    <div style="font-size: 0.95em; color: #FFD700;">👥 Visitantes: {visitas:,} | 💵 Dólar BCV: {dolar:.2f} Bs</div>
-    <div style="border-top: 1px solid rgba(255,215,0,0.3); margin-top: 15px; padding-top: 15px;">
-        <div style="display: flex; justify-content: center; gap: 20px;">
-            <div>❤️ Apoya</div>
-            <div>👍 <span style="color:#FFD700; font-size:1.5em;">{total_likes:,}</span></div>
-        </div>
-    </div>
+<div class="stats-panel">
+    <span style="color:#FFD700;">⭐ {dias[ahora.weekday()]}, {ahora.day} de {meses[ahora.month-1]} de {ahora.year} ⭐</span><br>
+    <span style="color:white; font-size:1.5em;">{ahora.strftime("%I:%M %p")}</span><br>
+    <span style="color:#FFD700;">Visitantes: {visitas:,} | Dolar BCV: {dolar:.2f} Bs</span>
 </div>
 """, unsafe_allow_html=True)
 
-if not ya_like:
-    col1, col2, col3 = st.columns([1, 2, 1])
-    with col2:
-        if st.button("👍 Dar Me gusta", use_container_width=True):
-            exito, mensaje = agregar_like_usuario(usuario_id_permanente)
-            if exito:
-                st.success(f"✅ {mensaje}!")
-                st.balloons()
-                st.rerun()
-            else:
-                st.error(f"❌ {mensaje}")
-else:
-    st.info("❤️ ¡Gracias por tu apoyo!")
-
-st.markdown("---")
-
-# Mostrar mensaje de likes automáticos
-if 'likes_automaticos_agregados' in st.session_state and st.session_state.likes_automaticos_agregados:
-    st.info(f"🎉 ¡Gracias a la comunidad! Se han agregado {st.session_state.likes_automaticos_agregados} likes automáticos.")
-    st.session_state.likes_automaticos_agregados = 0
-
 # ============================================
-# SIDEBAR ADMIN
+# SIDEBAR - PANEL DE ADMINISTRACION (CORREGIDO - AHORA FUNCIONA)
 # ============================================
 with st.sidebar:
     st.image("https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Flag_of_Venezuela_%28state%29.svg/1200px-Flag_of_Venezuela_%28state%29.svg.png", width=150)
     st.markdown("---")
     
+    # Panel de Administración - SIEMPRE visible, pero requiere contraseña
     st.markdown("### 🔐 Administración")
     clave = st.text_input("Clave de acceso:", type="password", key="admin_pass")
     
@@ -961,1471 +930,595 @@ with st.sidebar:
     if clave == "Juan*316*" or clave == "1966":
         es_admin = True
         st.success("✅ Acceso concedido")
-        st.caption(f"💵 Dólar actual: {dolar:.2f} Bs")
     elif clave:
         st.error("❌ Clave incorrecta")
     
     if es_admin:
         st.markdown("---")
         st.markdown("### 📋 Panel de Control")
+        
         admin_opt = st.radio("Seleccionar módulo:", [
             "📰 Noticias", "🏪 Negocios", "💭 Reflexiones", "📜 Crónicas",
-            "🎬 Videos", "📱 TikTok", "🎵 Música", "⚠️ Denuncias", 
-            "💬 Opiniones", "👥 Personajes", "⚖️ El Crimen No Paga", 
-            "⚙️ Configuración", "💬 GESTIONAR COMENTARIOS"
+            "🎬 Videos", "🎵 Música", "⚠️ Denuncias", "💬 Opiniones", "⚙️ Configuración"
         ])
+        
+        # Guardar en session_state para usar después
         st.session_state.admin_opt = admin_opt
         st.session_state.es_admin = True
-        
-        st.markdown("---")
-        st.markdown("### 📊 Estadísticas")
-        st.metric("👍 Total Me gusta", f"{total_likes:,}")
-        st.metric("👤 Likes reales", f"{obtener_likes_reales():,}")
-        st.metric("🤖 Likes automáticos", f"{obtener_likes_automaticos():,}")
-        st.metric("👥 Visitantes", f"{visitas:,}")
-        
-        with st.expander("🔧 Depuración"):
-            st.code(f"Tu ID: {usuario_id_permanente}")
-            st.code(f"¿Ya dio like?: {ya_like}")
     else:
         st.session_state.es_admin = False
 
 # ============================================
-# MENÚ PRINCIPAL
+# MENU PRINCIPAL EN LA PARTE SUPERIOR (TABS)
 # ============================================
-st.markdown("### 📌 Secciones Principales")
-col_linea1 = st.columns(4)
-with col_linea1[0]:
-    if st.button("🏠 Portada", use_container_width=True, key="tab_0"):
-        st.session_state.selected_tab = 0
-with col_linea1[1]:
-    if st.button("📰 Noticias", use_container_width=True, key="tab_1"):
-        st.session_state.selected_tab = 1
-with col_linea1[2]:
-    if st.button("📍 Donde ir - Donde comprar", use_container_width=True, key="tab_2"):
-        st.session_state.selected_tab = 2
-with col_linea1[3]:
-    if st.button("💭 Reflexiones", use_container_width=True, key="tab_3"):
-        st.session_state.selected_tab = 3
-
-st.markdown("### 🎬 Contenido Multimedia")
-col_linea2 = st.columns(4)
-with col_linea2[0]:
-    if st.button("📜 Crónicas", use_container_width=True, key="tab_4"):
-        st.session_state.selected_tab = 4
-with col_linea2[1]:
-    if st.button("🎬 Multimedia", use_container_width=True, key="tab_5"):
-        st.session_state.selected_tab = 5
-with col_linea2[2]:
-    if st.button("⚠️ Denuncias", use_container_width=True, key="tab_6"):
-        st.session_state.selected_tab = 6
-with col_linea2[3]:
-    if st.button("💬 Opiniones", use_container_width=True, key="tab_7"):
-        st.session_state.selected_tab = 7
-
-st.markdown("### 📖 Otras Secciones")
-col_linea3 = st.columns(4)
-with col_linea3[0]:
-    if st.button("👥 Personajes", use_container_width=True, key="tab_8"):
-        st.session_state.selected_tab = 8
-with col_linea3[1]:
-    if st.button("⚖️ El Crimen No Paga", use_container_width=True, key="tab_9"):
-        st.session_state.selected_tab = 9
-with col_linea3[2]:
-    if st.button("📅 Efemérides Médicas", use_container_width=True, key="tab_10"):
-        st.session_state.selected_tab = 10
-with col_linea3[3]:
-    st.markdown(" ")
-
-st.markdown("---")
-
-if 'selected_tab' not in st.session_state:
-    st.session_state.selected_tab = 0
+menu_tabs = st.tabs(["🏠 Portada", "📰 Noticias", "📍 Donde ir - Donde comprar", "💭 Reflexiones", "📜 Crónicas", "🎬 Multimedia", "⚠️ Denuncias", "💬 Opiniones", "📅 Efemérides Médicas"])
 
 # ============================================
-# CONTENIDO DE LAS SECCIONES
+# CONTENIDO DE CADA TAB
 # ============================================
 
-# --- PORTADA (TAB 0) ---
-if st.session_state.selected_tab == 0:
-    col1, col2 = st.columns(2)
-    with col1:
-        st.markdown("### 📰 Últimas Noticias")
-        noticias = get_noticias()
-        if not noticias.empty:
-            for idx, n in noticias.head(5).iterrows():
-                with st.expander(f"📰 {n['titulo']} - {n['categoria']} ({n['fecha']})"):
-                    mostrar_imagen_segura(n.get('imagen_url'), 300)
-                    st.write(n['contenido'])
-                    mostrar_seccion_comentarios("noticia", n['id'], n['titulo'], es_admin)
-        else:
-            st.info("No hay noticias disponibles")
-        
-        st.markdown("### 📽️ Últimos Reportajes")
-        reportajes = get_noticias(categoria="Reportajes")
-        if not reportajes.empty:
-            for idx, r in reportajes.head(3).iterrows():
-                with st.expander(f"📽️ {r['titulo']} - {r['fecha']}"):
-                    mostrar_imagen_segura(r.get('imagen_url'), 300)
-                    st.write(r['contenido'])
-                    mostrar_seccion_comentarios("reportaje", r['id'], r['titulo'], es_admin)
-        else:
-            st.info("No hay reportajes disponibles")
+# --- TAB 0: PORTADA ---
+with menu_tabs[0]:
+    st.title("Santa Teresa al Dia")
     
-    with col2:
-        st.markdown("### ✝️ Reflexión del Día")
-        ref = get_reflexion_activa()
-        if ref:
-            with st.expander(f"✨ {ref['titulo']}", expanded=True):
-                st.write(ref['contenido'])
-                if ref.get('versiculo'):
-                    st.caption(f"📖 {ref['versiculo']}")
-                mostrar_seccion_comentarios("reflexion", ref['id'], ref['titulo'], es_admin)
-        else:
-            st.info("No hay reflexión activa")
-        
-        st.markdown("---")
-        st.markdown("### 💬 Opiniones de la Comunidad")
-        
-        opiniones_portada = get_opiniones(aprobadas=True)
-        
-        if not opiniones_portada.empty:
-            for idx, op in opiniones_portada.head(5).iterrows():
-                stars = "⭐" * int(op['calificacion']) + "☆" * (5 - int(op['calificacion']))
-                with st.container():
-                    st.markdown(f"**👤 {op['usuario']}** {stars}")
-                    st.markdown(f"\"{op['comentario']}\"")
-                    st.caption(f"📅 {op['fecha']}")
-                    st.divider()
-            
-            if len(opiniones_portada) > 5:
-                st.caption(f"📌 Mostrando 5 de {len(opiniones_portada)} opiniones. Ve a la sección 'Opiniones' para ver todas.")
-        else:
-            st.info("💬 No hay opiniones aún. ¡Sé el primero en opinar!")
-
-# --- NOTICIAS (TAB 1) ---
-elif st.session_state.selected_tab == 1:
-    st.title("📰 Noticias")
-    tab_nac, tab_inter, tab_dep, tab_suc, tab_far, tab_rep = st.tabs(["🇻🇪 Nacionales", "🌎 Internacionales", "⚽ Deportes", "🚨 Sucesos", "🎭 Farándula", "📽️ Reportajes"])
-    
-    for tab, categoria in zip([tab_nac, tab_inter, tab_dep, tab_suc, tab_far, tab_rep], 
-                               ["Nacional", "Internacional", "Deportes", "Sucesos", "Farándula", "Reportajes"]):
-        with tab:
-            noticias_cat = get_noticias(categoria=categoria)
-            if not noticias_cat.empty:
-                for idx, n in noticias_cat.iterrows():
-                    with st.expander(f"📰 {n['titulo']} - {n['fecha']}"):
-                        mostrar_imagen_segura(n.get('imagen_url'), 300)
-                        st.write(n['contenido'])
-                        mostrar_seccion_comentarios("noticia" if categoria != "Reportajes" else "reportaje", n['id'], n['titulo'], es_admin)
-            else:
-                st.info(f"No hay noticias de {categoria}")
-
-# --- NEGOCIOS (TAB 2) - ACTUALIZADO CON VIDEOS ---
-elif st.session_state.selected_tab == 2:
-    st.title("📍 Donde ir - Donde comprar")
-    negocios = get_negocios()
-    if not negocios.empty:
-        for idx, n in negocios.iterrows():
-            with st.expander(f"🏪 {n['nombre']}"):
-                # Mostrar imágenes
-                if n.get('imagenes_url') and n['imagenes_url']:
-                    if isinstance(n['imagenes_url'], list) and len(n['imagenes_url']) > 0:
-                        mostrar_imagenes_en_fila(n['imagenes_url'], max_imagenes=3)
-                    elif isinstance(n['imagenes_url'], str):
-                        mostrar_imagen_segura(n['imagenes_url'], 300)
-                else:
-                    st.caption("📷 Sin imágenes")
-                
-                st.write(f"**Reseña:** {n['resena']}")
-                
-                # Mostrar video de YouTube si existe
-                if n.get('video_url') and n['video_url']:
-                    st.markdown("#### 🎥 Video del negocio")
-                    mostrar_video_youtube(n['video_url'], width_percent=50)
-                
-                # Mostrar ubicación en Google Maps
-                if n.get('google_maps_url') and n['google_maps_url']:
-                    st.markdown(f"📍 [Ver ubicación en Google Maps]({n['google_maps_url']})")
-                
-                st.markdown("---")
-                st.markdown("### 💬 Opiniones de este negocio")
-                
-                with st.form(f"opinion_form_{n['id']}"):
-                    st.markdown("#### Deja tu opinión")
-                    nombre_usuario = st.text_input("Tu nombre", key=f"nombre_{n['id']}")
-                    comentario = st.text_area("Comentario", key=f"comentario_{n['id']}")
-                    calificacion = st.slider("Calificación", 1, 5, 5, key=f"calif_{n['id']}")
-                    if st.form_submit_button("Enviar Opinión"):
-                        if nombre_usuario and comentario:
-                            if add_opinion_negocio(n['id'], nombre_usuario, comentario, calificacion):
-                                st.success("✅ Opinión enviada")
-                                st.rerun()
-                            else:
-                                st.error("❌ Error al enviar opinión")
-                        else:
-                            st.error("❌ Nombre y comentario son obligatorios")
-                
-                opiniones = get_opiniones_negocio(n['id'])
-                if not opiniones.empty:
-                    for idx2, op in opiniones.iterrows():
-                        stars = "⭐" * int(op['calificacion']) + "☆" * (5 - int(op['calificacion']))
-                        st.markdown(f"**👤 {op['usuario']}** {stars}")
-                        st.write(f"\"{op['comentario']}\"")
-                        st.caption(f"📅 {op['fecha']}")
-                        st.divider()
-                else:
-                    st.info("No hay opiniones para este negocio")
+    st.markdown("### 📰 Últimas Noticias")
+    noticias = get_noticias()
+    if not noticias.empty:
+        for _, n in noticias.head(10).iterrows():
+            with st.expander(f"{n['titulo']} - {n['categoria']} ({n['fecha']})"):
+                if n['imagen_url']:
+                    st.image(n['imagen_url'], width=300)
+                st.write(n['contenido'])
     else:
-        st.info("No hay negocios agregados aún")
-
-# --- REFLEXIONES (TAB 3) ---
-elif st.session_state.selected_tab == 3:
-    st.title("💭 Reflexiones")
+        st.info("No hay noticias")
     
+    st.markdown("---")
+    st.markdown("### ✝️ Reflexión del Día")
     ref = get_reflexion_activa()
-    if ref:
-        with st.expander(f"✨ ACTUAL: {ref['titulo']}", expanded=True):
+    if ref is not None:
+        with st.expander(f"{ref['titulo']}", expanded=True):
             st.write(ref['contenido'])
-            if ref.get('versiculo'):
-                st.caption(f"📖 {ref['versiculo']}")
-            st.caption(f"📅 {ref['fecha']}")
-            mostrar_seccion_comentarios("reflexion", ref['id'], ref['titulo'], es_admin)
+            st.caption(f"📖 {ref['versiculo']}")
     else:
         st.info("No hay reflexión activa")
     
     st.markdown("---")
+    st.markdown("### ⭐ Recomendados")
+    negocios = get_negocios()
+    if not negocios.empty:
+        for _, n in negocios.head(3).iterrows():
+            st.markdown(f"**🏪 {n['nombre']}** - {n['categoria']}")
+
+# --- TAB 1: NOTICIAS ---
+with menu_tabs[1]:
+    st.title("📰 Noticias")
     
-    if es_admin:
-        st.markdown("### ✏️ Crear Nueva Reflexión")
-        with st.form("nueva_reflexion_form"):
-            nuevo_titulo = st.text_input("Título de la reflexión *")
-            nuevo_versiculo = st.text_input("Versículo (opcional)")
-            nuevo_contenido = st.text_area("Contenido de la reflexión *", height=150)
-            
-            col1, col2 = st.columns(2)
-            with col1:
-                if st.form_submit_button("💾 Guardar como activa", use_container_width=True):
-                    if nuevo_titulo and nuevo_contenido:
-                        if add_reflexion(nuevo_titulo, nuevo_contenido, nuevo_versiculo):
-                            st.success("✅ Reflexión guardada correctamente")
-                            st.balloons()
-                            st.rerun()
-                        else:
-                            st.error("❌ Error al guardar la reflexión")
-                    else:
-                        st.error("❌ Título y contenido son obligatorios")
-            with col2:
-                if st.form_submit_button("❌ Limpiar", use_container_width=True):
-                    st.rerun()
-        
-        st.markdown("---")
+    tab_nac, tab_inter, tab_dep = st.tabs(["🇻🇪 Nacionales", "🌎 Internacionales", "⚽ Deportes"])
     
+    with tab_nac:
+        noticias_nac = get_noticias(categoria="Nacional")
+        if not noticias_nac.empty:
+            for _, n in noticias_nac.iterrows():
+                with st.expander(f"{n['titulo']} - {n['fecha']}"):
+                    if n['imagen_url']:
+                        st.image(n['imagen_url'], width=300)
+                    st.write(n['contenido'])
+        else:
+            st.info("No hay noticias Nacionales")
+    
+    with tab_inter:
+        noticias_inter = get_noticias(categoria="Internacional")
+        if not noticias_inter.empty:
+            for _, n in noticias_inter.iterrows():
+                with st.expander(f"{n['titulo']} - {n['fecha']}"):
+                    if n['imagen_url']:
+                        st.image(n['imagen_url'], width=300)
+                    st.write(n['contenido'])
+        else:
+            st.info("No hay noticias Internacionales")
+    
+    with tab_dep:
+        noticias_dep = get_noticias(categoria="Deportes")
+        if not noticias_dep.empty:
+            for _, n in noticias_dep.iterrows():
+                with st.expander(f"{n['titulo']} - {n['fecha']}"):
+                    if n['imagen_url']:
+                        st.image(n['imagen_url'], width=300)
+                    st.write(n['contenido'])
+        else:
+            st.info("No hay noticias de Deportes")
+
+# --- TAB 2: DONDE IR - DONDE COMPRAR ---
+with menu_tabs[2]:
+    st.title("📍 Donde ir - Donde comprar")
+    
+    negocios = get_negocios()
+    if not negocios.empty:
+        for _, n in negocios.iterrows():
+            col_a, col_b = st.columns([1, 2])
+            with col_a:
+                if n['imagen_url']:
+                    st.image(n['imagen_url'], use_container_width=True)
+                else:
+                    st.image("https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Flag_of_Venezuela_%28state%29.svg/1200px-Flag_of_Venezuela_%28state%29.svg.png", use_container_width=True)
+            with col_b:
+                st.markdown(f"### {n['nombre']}")
+                st.caption(n['categoria'])
+                st.write(n['resena'])
+                if n['direccion']:
+                    st.write(f"📍 **Dirección:** {n['direccion']}")
+                if n['telefono']:
+                    st.write(f"📞 **Teléfono:** {n['telefono']}")
+                if n['horario']:
+                    st.write(f"⏰ **Horario:** {n['horario']}")
+            st.markdown("---")
+    else:
+        st.info("No hay negocios agregados")
+
+# --- TAB 3: REFLEXIONES ---
+with menu_tabs[3]:
+    st.title("💭 Reflexiones")
+    
+    ref = get_reflexion_activa()
+    if ref is not None:
+        with st.expander(f"✨ ACTUAL: {ref['titulo']}", expanded=True):
+            st.write(ref['contenido'])
+            st.caption(f"📖 {ref['versiculo']}")
+            st.caption(f"📅 {ref['fecha']}")
+    else:
+        st.info("No hay reflexión activa")
+    
+    st.markdown("---")
     st.markdown("### 📜 Reflexiones Anteriores")
     reflexiones = get_reflexiones()
     if not reflexiones.empty:
-        for idx, r in reflexiones.iterrows():
+        for _, r in reflexiones.iterrows():
             if ref is None or r['id'] != ref['id']:
-                with st.expander(f"📖 {r['titulo']} - {r['fecha']}"):
+                with st.expander(f"{r['titulo']} - {r['fecha']}"):
                     st.write(r['contenido'])
-                    if r.get('versiculo'):
+                    if r['versiculo']:
                         st.caption(f"📖 {r['versiculo']}")
-                    
-                    if es_admin:
-                        st.markdown("---")
-                        col1, col2 = st.columns(2)
-                        with col1:
-                            if st.button(f"✏️ MODIFICAR", key=f"edit_ref_{r['id']}_{idx}"):
-                                st.session_state.edit_reflexion = r.to_dict()
-                                st.rerun()
-                        with col2:
-                            if st.button(f"🗑️ ELIMINAR", key=f"del_ref_{r['id']}_{idx}"):
-                                if delete_reflexion(r['id']):
-                                    st.success("✅ Reflexión eliminada")
-                                    st.rerun()
-                    
-                    mostrar_seccion_comentarios("reflexion", r['id'], r['titulo'], es_admin)
     else:
         st.info("No hay reflexiones anteriores")
-    
-    if st.session_state.get('edit_reflexion'):
-        r = st.session_state.edit_reflexion
-        st.markdown("---")
-        st.subheader(f"✏️ Modificando: {r['titulo']}")
-        with st.form("edit_reflexion_form"):
-            nuevo_titulo = st.text_input("Título", value=r['titulo'])
-            nuevo_versiculo = st.text_input("Versículo", value=r.get('versiculo', ''))
-            nuevo_contenido = st.text_area("Contenido", value=r['contenido'])
-            
-            col1, col2 = st.columns(2)
-            with col1:
-                if st.form_submit_button("💾 Guardar cambios"):
-                    if update_reflexion(r['id'], nuevo_titulo, nuevo_contenido, nuevo_versiculo):
-                        st.success("✅ Reflexión actualizada")
-                        del st.session_state.edit_reflexion
-                        st.rerun()
-            with col2:
-                if st.form_submit_button("❌ Cancelar"):
-                    del st.session_state.edit_reflexion
-                    st.rerun()
 
-# --- CRÓNICAS (TAB 4) ---
-elif st.session_state.selected_tab == 4:
+# --- TAB 4: CRONICAS ---
+with menu_tabs[4]:
     st.title("📜 Crónicas")
+    
     estados = ["Todos", "Miranda", "Carabobo", "Distrito Capital", "Zulia", "Lara", "Aragua", "Bolivar", "Anzoategui", "Merida", "Tachira", "Nueva Esparta", "Sucre", "Falcon", "Barinas", "Portuguesa", "Guarico", "Cojedes", "Trujillo", "Yaracuy", "Apure", "Amazonas", "Delta Amacuro", "Vargas"]
     estado_filtro = st.selectbox("Filtrar por estado:", estados)
+    
     cronicas = get_cronicas(estado_filtro if estado_filtro != "Todos" else None)
     if not cronicas.empty:
-        for idx, c in cronicas.iterrows():
+        for _, c in cronicas.iterrows():
             with st.expander(f"📖 {c['titulo']} - {c['lugar']}, {c['estado']}"):
-                if c.get('imagenes_url') and c['imagenes_url']:
-                    if isinstance(c['imagenes_url'], list) and len(c['imagenes_url']) > 0:
-                        mostrar_imagenes_en_fila(c['imagenes_url'], max_imagenes=3)
-                    elif isinstance(c['imagenes_url'], str):
-                        mostrar_imagen_segura(c['imagenes_url'], 200)
                 st.write(c['contenido'])
                 st.caption(f"📅 {c['fecha']}")
-                mostrar_seccion_comentarios("cronica", c['id'], c['titulo'], es_admin)
-                
-                if es_admin:
-                    st.markdown("---")
-                    st.markdown("### 🔧 Administrar esta crónica")
-                    col1, col2 = st.columns(2)
-                    with col1:
-                        if st.button(f"✏️ MODIFICAR CRÓNICA", key=f"edit_cron_{c['id']}_{idx}"):
-                            st.session_state.edit_cronica = c.to_dict()
-                            st.rerun()
-                    with col2:
-                        if st.button(f"🗑️ ELIMINAR CRÓNICA", key=f"del_cron_{c['id']}_{idx}"):
-                            if delete_cronica(c['id']):
-                                st.success("✅ Crónica eliminada")
-                                st.rerun()
     else:
         st.info("No hay crónicas disponibles")
-    
-    if 'edit_cronica' in st.session_state:
-        c = st.session_state.edit_cronica
-        st.markdown("---")
-        st.subheader(f"✏️ Modificando: {c['titulo']}")
-        with st.form("edit_cronica_form"):
-            nuevo_titulo = st.text_input("Título", value=c['titulo'])
-            nuevo_lugar = st.text_input("Lugar", value=c['lugar'])
-            nuevo_estado = st.selectbox("Estado", ["Miranda", "Carabobo", "Distrito Capital", "Zulia", "Lara", "Aragua", "Bolivar", "Anzoategui", "Merida", "Tachira", "Nueva Esparta", "Sucre", "Falcon", "Barinas", "Portuguesa", "Guarico", "Cojedes", "Trujillo", "Yaracuy", "Apure", "Amazonas", "Delta Amacuro", "Vargas"], index=["Miranda", "Carabobo", "Distrito Capital", "Zulia", "Lara", "Aragua", "Bolivar", "Anzoategui", "Merida", "Tachira", "Nueva Esparta", "Sucre", "Falcon", "Barinas", "Portuguesa", "Guarico", "Cojedes", "Trujillo", "Yaracuy", "Apure", "Amazonas", "Delta Amacuro", "Vargas"].index(c['estado']))
-            nuevo_contenido = st.text_area("Contenido", value=c['contenido'])
-            nuevas_imagenes = st.file_uploader("Nuevas fotos (opcional)", type=["jpg", "png", "jpeg"], accept_multiple_files=True)
-            col1, col2 = st.columns(2)
-            with col1:
-                if st.form_submit_button("💾 Guardar cambios"):
-                    if update_cronica(c['id'], nuevo_titulo, nuevo_contenido, nuevo_lugar, nuevo_estado, nuevas_imagenes):
-                        st.success("✅ Crónica actualizada")
-                        del st.session_state.edit_cronica
-                        st.rerun()
-            with col2:
-                if st.form_submit_button("❌ Cancelar"):
-                    del st.session_state.edit_cronica
-                    st.rerun()
 
-# --- MULTIMEDIA (TAB 5) ---
-elif st.session_state.selected_tab == 5:
+# --- TAB 5: MULTIMEDIA ---
+with menu_tabs[5]:
     st.title("🎬 Multimedia")
-    tab_vid, tab_tik, tab_mus, tab_rad = st.tabs(["🎥 YouTube", "📱 TikTok", "🎵 Música", "📻 Radio"])
+    
+    tab_vid, tab_mus, tab_rad = st.tabs(["🎥 Videos", "🎵 Música", "📻 Radio"])
     
     with tab_vid:
-        st.markdown("### 🎥 Videos de YouTube")
         videos = get_videos()
         if not videos.empty:
-            for idx, v in videos.iterrows():
+            for _, v in videos.iterrows():
                 with st.expander(f"🎬 {v['titulo']}"):
-                    mostrar_video_youtube(v['video_url'], width_percent=50)
-                    st.caption(f"📅 {v['fecha']}")
-                    mostrar_seccion_comentarios("video", v['id'], v['titulo'], es_admin)
+                    mostrar_video(v['video_data'], v['formato'])
+                    st.caption(f"Subido: {v['fecha']}")
         else:
             st.info("No hay videos disponibles")
     
-    with tab_tik:
-        st.markdown("### 📱 Videos de TikTok")
-        tiktoks = get_tiktoks()
-        if not tiktoks.empty:
-            for idx, t in tiktoks.iterrows():
-                with st.expander(f"📱 {t['titulo']}"):
-                    mostrar_tiktok(t['tiktok_url'], width_percent=50)
-                    st.caption(f"📅 {t['fecha']}")
-                    mostrar_seccion_comentarios("tiktok", t['id'], t['titulo'], es_admin)
-        else:
-            st.info("No hay videos de TikTok disponibles")
-    
     with tab_mus:
-        st.markdown("### 🎵 Lista de Música")
         musicas = get_musicas()
         if not musicas.empty:
-            for idx, m in musicas.iterrows():
+            for _, m in musicas.iterrows():
                 with st.expander(f"🎵 {m['titulo']}"):
-                    if m.get('audio_url') and m['audio_url']:
-                        st.audio(m['audio_url'], format="audio/mp3")
-                        st.caption(f"📅 {m['fecha']}")
-                    else:
-                        st.warning("No hay URL de audio disponible")
-                    mostrar_seccion_comentarios("musica", m['id'], m['titulo'], es_admin)
+                    mostrar_audio(m['audio_data'], m['formato'])
+                    st.caption(f"Agregado: {m['fecha']}")
         else:
             st.info("No hay música disponible")
     
     with tab_rad:
         st.markdown("### 📻 Radio Online")
-        st.markdown("#### 🎵 Estaciones de Radio")
-        
-        radio_opcion = st.selectbox("Selecciona una emisora:", [
-            "🎵 80s Forever (Inglés)",
-            "💕 Baladas Románticas (Inglés)",
-            "🕺 Disco Hits 70s 80s",
-            "🎺 Salsa Clásica"
-        ])
-        
-        if radio_opcion == "🎵 80s Forever (Inglés)":
-            st.audio("https://stream.zeno.fm/fsx7rzc2x1zuv", format="audio/mp3")
-            st.caption("🎶 Madonna, Michael Jackson, Whitney Houston, Prince")
-        elif radio_opcion == "💕 Baladas Románticas (Inglés)":
-            st.audio("https://stream.zeno.fm/08f62gs7mg0uv", format="audio/mp3")
-            st.caption("🎶 Air Supply, Chicago, Foreigner, Journey")
-        elif radio_opcion == "🕺 Disco Hits 70s 80s":
-            st.audio("https://stream.zeno.fm/76pz71spy7zuv", format="audio/mp3")
-            st.caption("🎶 Bee Gees, ABBA, Donna Summer")
-        elif radio_opcion == "🎺 Salsa Clásica":
-            st.audio("https://stream.zeno.fm/cf6uxm5sd6quv", format="audio/mp3")
-            st.caption("🎺 Héctor Lavoe, Celia Cruz, Rubén Blades")
+        st.audio("https://streaming.radiosenlinea.net/9090/stream")
 
-# --- DENUNCIAS (TAB 6) ---
-elif st.session_state.selected_tab == 6:
+# --- TAB 6: DENUNCIAS ---
+with menu_tabs[6]:
     st.title("⚠️ Denuncias Ciudadanas")
     
     tab_den, tab_ver = st.tabs(["📝 Hacer Denuncia", "👁️ Ver Denuncias"])
     
     with tab_den:
-        st.markdown("### Formulario de Denuncia")
-        st.info("Tu identidad se mantendrá en el anonimato si así lo deseas.")
-        
-        with st.form("form_denuncia"):
-            nombre = st.text_input("Nombre (opcional - puede ser anónimo)")
-            titulo = st.text_input("Título de la denuncia *")
-            descripcion = st.text_area("Descripción detallada de los hechos *", height=150)
-            ubicacion = st.text_input("Ubicación (sector, calle, dirección)")
-            
-            st.markdown("---")
-            submitted = st.form_submit_button("📤 Enviar Denuncia", use_container_width=True)
-            
-            if submitted:
-                if titulo and descripcion:
-                    if add_denuncia(nombre, titulo, descripcion, ubicacion):
-                        st.success("✅ ¡Denuncia enviada correctamente!")
-                        st.balloons()
-                        st.rerun()
-                    else:
-                        st.error("❌ Error al enviar la denuncia. Intenta nuevamente.")
+        with st.form("fd"):
+            nombre = st.text_input("Nombre (opcional)")
+            titulo = st.text_input("Título *")
+            desc = st.text_area("Descripción *")
+            ubic = st.text_input("Ubicación")
+            if st.form_submit_button("Enviar Denuncia"):
+                if titulo and desc:
+                    add_denuncia(nombre, titulo, desc, ubic)
+                    st.success("✅ Denuncia enviada correctamente")
+                    st.balloons()
                 else:
-                    st.error("❌ El título y la descripción son obligatorios.")
+                    st.error("❌ Título y descripción son obligatorios")
     
     with tab_ver:
-        st.markdown("### Listado de Denuncias")
         denuncias = get_denuncias()
-        
         if not denuncias.empty:
-            for idx, d in denuncias.iterrows():
-                with st.expander(f"📌 {d['titulo']}"):
-                    st.write(f"**Denunciante:** {d['denunciante']}")
-                    st.write(f"**Descripción:** {d['descripcion']}")
-                    if d.get('ubicacion') and d['ubicacion'] != "No especificada":
-                        st.write(f"**Ubicación:** {d['ubicacion']}")
-                    
-                    if d['estatus'] == "Pendiente":
-                        st.warning(f"**Estado:** {d['estatus']}")
-                    elif d['estatus'] == "En revisión":
-                        st.info(f"**Estado:** {d['estatus']}")
-                    elif d['estatus'] == "Resuelta":
-                        st.success(f"**Estado:** {d['estatus']}")
-                    else:
-                        st.error(f"**Estado:** {d['estatus']}")
-                    st.caption(f"📅 Fecha: {d['fecha']}")
+            for _, d in denuncias.iterrows():
+                st.markdown(f"**📌 {d['titulo']}** - `{d['estatus']}`")
+                st.caption(f"📍 {d['ubicacion'] if d['ubicacion'] else 'No especificada'}")
+                with st.expander("Ver detalles"):
+                    st.write(d['descripcion'])
+                    st.caption(f"📅 {d['fecha']}")
+                st.divider()
         else:
-            st.info("No hay denuncias registradas aún.")
+            st.info("No hay denuncias registradas")
 
-# --- OPINIONES (TAB 7) ---
-elif st.session_state.selected_tab == 7:
-    st.title("💬 Opiniones de la Comunidad")
+# --- TAB 7: OPINIONES ---
+with menu_tabs[7]:
+    st.title("💬 Opiniones")
     
-    tab_op, tab_ver_op = st.tabs(["✍️ Dar Opinión", "👁️ Todas las Opiniones Aprobadas"])
+    tab_op, tab_ver_op = st.tabs(["✍️ Dar Opinión", "👁️ Ver Opiniones"])
     
     with tab_op:
-        st.markdown("### Comparte tu opinión sobre Santa Teresa al Día")
-        st.caption("Tu opinión será revisada por un administrador antes de ser publicada.")
-        
-        with st.form("form_opinion"):
-            nombre = st.text_input("Nombre o apodo *")
-            comentario = st.text_area("Tu comentario u opinión *", height=120)
-            calificacion = st.slider("Calificación (1 a 5 estrellas)", 1, 5, 5)
-            
-            st.markdown("---")
-            submitted = st.form_submit_button("📤 Enviar Opinión", use_container_width=True)
-            
-            if submitted:
-                if nombre and comentario:
-                    if add_opinion(nombre, comentario, calificacion):
-                        st.success("✅ ¡Opinión enviada! Será revisada por el administrador.")
-                        st.balloons()
-                        st.rerun()
-                    else:
-                        st.error("❌ Error al enviar la opinión. Intenta nuevamente.")
+        with st.form("fo"):
+            usuario = st.text_input("Nombre *")
+            comentario = st.text_area("Comentario *")
+            estrellas = st.slider("Calificación", 1, 5, 5)
+            if st.form_submit_button("Enviar Opinión"):
+                if usuario and comentario:
+                    add_opinion(usuario, comentario, estrellas)
+                    st.success("✅ Opinión enviada, será revisada por un administrador")
+                    st.balloons()
                 else:
-                    st.error("❌ El nombre y el comentario son obligatorios.")
+                    st.error("❌ Nombre y comentario son obligatorios")
     
     with tab_ver_op:
-        st.markdown("### Todas las Opiniones Aprobadas")
         opiniones = get_opiniones(aprobadas=True)
-        
         if not opiniones.empty:
-            for idx, op in opiniones.iterrows():
+            for _, op in opiniones.iterrows():
                 stars = "⭐" * int(op['calificacion']) + "☆" * (5 - int(op['calificacion']))
                 st.markdown(f"**👤 {op['usuario']}** {stars}")
                 st.write(f"\"{op['comentario']}\"")
                 st.caption(f"📅 {op['fecha']}")
                 st.divider()
         else:
-            st.info("No hay opiniones aprobadas aún. ¡Sé el primero en dar tu opinión!")
+            st.info("No hay opiniones aprobadas")
 
-# --- PERSONAJES (TAB 8) ---
-elif st.session_state.selected_tab == 8:
-    st.title("👥 Personajes que hicieron historia")
-    st.markdown("### 📋 Personajes Registrados")
-    personajes = get_personajes()
-    if not personajes.empty:
-        for idx, p in personajes.iterrows():
-            with st.expander(f"👤 {p['nombre']} - {p['fecha']}"):
-                mostrar_imagen_segura(p.get('imagen_url'), 200)
-                st.write(f"**Biografía:** {p['descripcion']}")
-                mostrar_seccion_comentarios("personaje", p['id'], p['nombre'], es_admin)
-    else:
-        st.info("No hay personajes registrados")
-
-# --- EL CRIMEN NO PAGA (TAB 9) ---
-elif st.session_state.selected_tab == 9:
-    st.title("⚖️ El Crimen No Paga")
-    st.markdown("### Casos y noticias sobre justicia")
-    crimenes = get_crimen_no_paga()
-    if not crimenes.empty:
-        for idx, c in crimenes.iterrows():
-            with st.expander(f"⚖️ {c['titulo']} - {c['fecha']}"):
-                if c.get('imagenes_url') and c['imagenes_url']:
-                    if isinstance(c['imagenes_url'], list) and len(c['imagenes_url']) > 0:
-                        mostrar_imagenes_en_fila(c['imagenes_url'], max_imagenes=3)
-                    elif isinstance(c['imagenes_url'], str):
-                        mostrar_imagen_segura(c['imagenes_url'], 200)
-                st.write(f"**Descripción:** {c['descripcion']}")
-                st.caption(f"📅 Publicado: {c['fecha']}")
-                mostrar_seccion_comentarios("crimen", c['id'], c['titulo'], es_admin)
-    else:
-        st.info("No hay casos registrados")
-
-# --- EFEMÉRIDES MÉDICAS (TAB 10) ---
-elif st.session_state.selected_tab == 10:
+# --- TAB 8: EFEMÉRIDES MÉDICAS (CORREGIDO) ---
+with menu_tabs[8]:
     st.title("📅 Efemérides Médicas")
+    
+    # Fecha actual
     fecha_actual_str = f"{ahora.day} de {meses[ahora.month-1]}"
     st.markdown(f"### 📌 {dias[ahora.weekday()]}, {fecha_actual_str} de {ahora.year}")
+    
     col_ven, col_mundo = st.columns(2)
+    
+    # --- Efemérides Médicas de Venezuela ---
     with col_ven:
         st.markdown("#### 🇻🇪 Venezuela")
+        
         efemerides_venezuela = {
-            "24 de Junio": "Día del Médico Venezolano",
-            "3 de Diciembre": "Día del Odontólogo Venezolano",
-            "13 de Octubre": "Día del Trabajador de la Salud",
-            "10 de Diciembre": "Día de la Enfermera Venezolana"
+            "24 de Junio": "Día del Médico Venezolano. Se conmemora el nacimiento del Dr. José María Vargas, médico cirujano y presidente de Venezuela.",
+            "3 de Diciembre": "Día del Odontólogo Venezolano.",
+            "13 de Octubre": "Día del Trabajador de la Salud en Venezuela.",
+            "10 de Diciembre": "Día de la Enfermera Venezolana.",
+            "12 de Mayo": "Día de la Madre (salud familiar).",
+            "12 de Marzo": "Día del Oftalmólogo Venezolano.",
+            "15 de Abril": "Día del Bioanalista Venezolano."
         }
+        
+        # Buscar efeméride para hoy
         hoy_ven = None
         for fecha, texto in efemerides_venezuela.items():
             if fecha == fecha_actual_str:
                 hoy_ven = texto
                 break
+        
         if hoy_ven:
             st.success(f"🎉 **¡HOY!** {fecha_actual_str}: {hoy_ven}")
         else:
-            st.info(f"📌 Para hoy ({fecha_actual_str}) no hay efeméride médica registrada")
-        st.markdown("**📅 Otras efemérides:**")
+            st.info(f"📌 Para hoy ({fecha_actual_str}) no hay una efeméride médica registrada en Venezuela.")
+        
+        st.markdown("---")
+        st.markdown("**📅 Otras efemérides importantes:**")
         for fecha, texto in efemerides_venezuela.items():
             st.markdown(f"- **{fecha}:** {texto}")
+    
+    # --- Efemérides Médicas del Mundo ---
     with col_mundo:
         st.markdown("#### 🌎 Mundo")
+        
         efemerides_mundo = {
-            "12 de Mayo": "Día Internacional de la Enfermería",
-            "7 de Abril": "Día Mundial de la Salud",
-            "31 de Mayo": "Día Mundial sin Tabaco",
-            "14 de Junio": "Día Mundial del Donante de Sangre",
-            "10 de Octubre": "Día Mundial de la Salud Mental",
-            "14 de Noviembre": "Día Mundial de la Diabetes"
+            "12 de Mayo": "Día Internacional de la Enfermería (natalicio de Florence Nightingale).",
+            "6 de Abril": "Día Mundial de la Actividad Física.",
+            "7 de Abril": "Día Mundial de la Salud.",
+            "31 de Mayo": "Día Mundial sin Tabaco.",
+            "14 de Junio": "Día Mundial del Donante de Sangre.",
+            "28 de Julio": "Día Mundial contra la Hepatitis.",
+            "8 de Septiembre": "Día Mundial de la Fisioterapia.",
+            "10 de Octubre": "Día Mundial de la Salud Mental.",
+            "14 de Noviembre": "Día Mundial de la Diabetes.",
+            "1 de Diciembre": "Día Mundial de la Lucha contra el Sida.",
+            "13 de Febrero": "Día Mundial de la Radio (salud).",
+            "17 de Mayo": "Día Mundial de la Hipertensión.",
+            "21 de Junio": "Día Mundial de la Esclerosis Lateral Amiotrófica (ELA)."
         }
+        
+        # Buscar efeméride mundial para hoy
         hoy_mundo = None
         for fecha, texto in efemerides_mundo.items():
             if fecha == fecha_actual_str:
                 hoy_mundo = texto
                 break
+        
         if hoy_mundo:
             st.success(f"🎉 **¡HOY!** {fecha_actual_str}: {hoy_mundo}")
         else:
-            st.info(f"📌 Para hoy ({fecha_actual_str}) no hay efeméride médica mundial")
-        st.markdown("**📅 Otras efemérides:**")
+            st.info(f"📌 Para hoy ({fecha_actual_str}) no hay una efeméride médica mundial registrada.")
+        
+        st.markdown("---")
+        st.markdown("**📅 Otras efemérides importantes:**")
         for fecha, texto in efemerides_mundo.items():
             st.markdown(f"- **{fecha}:** {texto}")
+    
+    st.markdown("---")
+    st.caption("📚 Fuentes: Federación Médica Venezolana, Organización Mundial de la Salud (OMS), y efemérides internacionales.")
 
 # ============================================
-# PANEL ADMIN (COMPLETO)
+# PANEL ADMIN - CONTENIDO (CORREGIDO - AHORA FUNCIONA)
 # ============================================
 if st.session_state.get('es_admin', False):
+    st.sidebar.markdown("---")
+    st.sidebar.markdown("### ⚙️ Acciones disponibles")
+    
     admin_opt = st.session_state.get('admin_opt', "📰 Noticias")
+    
+    # Mostrar el contenido del panel admin en el área principal
     st.title("🔧 Panel de Administración")
     
-    # --- GESTIONAR COMENTARIOS ---
-    if "💬 GESTIONAR COMENTARIOS" in admin_opt:
-        st.subheader("💬 Gestión Centralizada de Comentarios")
-        st.markdown("### Todos los comentarios de las crónicas")
-        st.info("Desde aquí puedes modificar o eliminar cualquier comentario de las crónicas")
-        
-        comentarios = obtener_comentarios_todos(seccion="cronica")
-        
-        if comentarios.empty:
-            st.info("No hay comentarios registrados en las crónicas")
-        else:
-            cronicas = get_cronicas()
-            cronica_dict = {str(c['id']): c['titulo'] for idx, c in cronicas.iterrows()}
-            
-            st.markdown(f"**Total de comentarios:** {len(comentarios)}")
-            
-            if st.button("🗑️ ELIMINAR TODOS LOS COMENTARIOS", key="eliminar_todos_comentarios"):
-                if st.session_state.get('confirmar_eliminar_todos', False):
-                    for idx2, com in comentarios.iterrows():
-                        eliminar_comentario(com['id'])
-                    st.success(f"✅ Se eliminaron {len(comentarios)} comentarios")
-                    st.session_state['confirmar_eliminar_todos'] = False
+    if "📰 Noticias" in admin_opt:
+        st.subheader("📰 Gestionar Noticias")
+        with st.form("fn"):
+            titulo = st.text_input("Título")
+            categoria = st.selectbox("Categoría", ["Nacional", "Internacional", "Deportes", "Reportajes"])
+            contenido = st.text_area("Contenido")
+            imagen = st.file_uploader("Imagen", type=["jpg", "png", "jpeg"])
+            if st.form_submit_button("📤 Publicar Noticia"):
+                if titulo and contenido:
+                    add_noticia(titulo, categoria, contenido, imagen)
+                    st.success("✅ Noticia publicada correctamente")
                     st.rerun()
                 else:
-                    st.session_state['confirmar_eliminar_todos'] = True
-                    st.warning("⚠️ ¡CONFIRMAR! Haz clic nuevamente en ELIMINAR TODOS para confirmar")
-            
-            st.markdown("---")
-            
-            for idx, com in comentarios.iterrows():
-                with st.container():
-                    titulo_cronica = cronica_dict.get(str(com['item_id']), f"ID: {com['item_id']}")
-                    
-                    col1, col2, col3, col4 = st.columns([4, 2, 1, 1])
-                    with col1:
-                        st.markdown(f"**📖 Crónica:** {titulo_cronica}")
-                        st.markdown(f"**👤 {com['usuario']}** *{com['fecha']}*")
-                        text_key = f"text_com_central_{com['id']}_{idx}"
-                        nuevo_texto = st.text_area(
-                            "Comentario", 
-                            value=com['comentario'], 
-                            key=text_key,
-                            label_visibility="collapsed"
-                        )
-                    with col2:
-                        st.markdown(f"**ID:** {com['id']}")
-                    with col3:
-                        if st.button(f"💾 Guardar", key=f"guardar_central_{com['id']}_{idx}"):
-                            texto_actualizado = st.session_state.get(text_key, com['comentario'])
-                            if actualizar_comentario(com['id'], texto_actualizado):
-                                st.success("✅ Comentario actualizado")
-                                st.rerun()
-                            else:
-                                st.error("❌ Error al actualizar")
-                    with col4:
-                        if st.button(f"🗑️ Eliminar", key=f"eliminar_central_{com['id']}_{idx}"):
-                            if eliminar_comentario(com['id']):
-                                st.success("✅ Comentario eliminado")
-                                st.rerun()
-                            else:
-                                st.error("❌ Error al eliminar")
-                    st.divider()
-    
-    # --- NOTICIAS ---
-    elif "📰 Noticias" in admin_opt:
-        st.subheader("📰 Gestionar Noticias")
-        
-        with st.expander("➕ CREAR nueva noticia", expanded=True):
-            with st.form("fn"):
-                titulo = st.text_input("Título *")
-                categoria = st.selectbox("Categoría", ["Nacional", "Internacional", "Deportes", "Sucesos", "Farándula", "Reportajes"])
-                contenido = st.text_area("Contenido *")
-                imagen = st.file_uploader("Imagen (opcional)", type=["jpg", "png", "jpeg"])
-                if st.form_submit_button("📤 Publicar Noticia"):
-                    if titulo and contenido:
-                        if add_noticia(titulo, categoria, contenido, imagen):
-                            st.success("✅ Noticia guardada")
-                            st.rerun()
-                        else:
-                            st.error("❌ Error al guardar noticia")
-                    else:
-                        st.error("❌ Título y contenido son obligatorios")
+                    st.error("❌ Título y contenido son obligatorios")
         
         st.markdown("---")
         st.markdown("### 📋 Noticias existentes")
-        noticias = get_noticias()
-        if not noticias.empty:
-            for idx, n in noticias.iterrows():
-                with st.expander(f"📰 {n['titulo']} - {n['categoria']} ({n['fecha']})"):
-                    mostrar_imagen_segura(n.get('imagen_url'), 300)
-                    st.write(f"**Contenido:** {n['contenido']}")
-                    
-                    col1, col2, col3 = st.columns(3)
-                    with col1:
-                        if st.button(f"✏️ MODIFICAR", key=f"edit_noti_{n['id']}_{idx}"):
-                            st.session_state.edit_noticia = n.to_dict()
-                            st.rerun()
-                    with col2:
-                        if st.button(f"🗑️ ELIMINAR", key=f"del_noti_{n['id']}_{idx}"):
-                            if delete_noticia(n['id']):
-                                st.success("✅ Noticia eliminada")
-                                st.rerun()
-                    with col3:
-                        if st.button(f"💬 COMENTARIOS", key=f"com_noti_{n['id']}_{idx}"):
-                            st.session_state.gestionar_comentarios_noticia = n['id']
-                            st.rerun()
-                    
-                    if st.session_state.get('gestionar_comentarios_noticia') == n['id']:
-                        gestionar_comentarios_admin("noticia", n['id'], n['titulo'])
-                        if st.button("❌ Cerrar", key=f"cerrar_com_noti_{n['id']}_{idx}"):
-                            del st.session_state.gestionar_comentarios_noticia
-                            st.rerun()
-        else:
-            st.info("No hay noticias registradas")
-        
-        if 'edit_noticia' in st.session_state:
-            n = st.session_state.edit_noticia
-            st.markdown("---")
-            st.subheader(f"✏️ Modificando: {n['titulo']}")
-            with st.form("edit_noticia_form"):
-                nuevo_titulo = st.text_input("Título", value=n['titulo'])
-                nueva_categoria = st.selectbox("Categoría", ["Nacional", "Internacional", "Deportes", "Sucesos", "Farándula", "Reportajes"], index=["Nacional", "Internacional", "Deportes", "Sucesos", "Farándula", "Reportajes"].index(n['categoria']))
-                nuevo_contenido = st.text_area("Contenido", value=n['contenido'])
-                nueva_imagen = st.file_uploader("Nueva imagen (opcional)", type=["jpg", "png", "jpeg"])
-                col1, col2 = st.columns(2)
-                with col1:
-                    if st.form_submit_button("💾 Guardar cambios"):
-                        if update_noticia(n['id'], nuevo_titulo, nueva_categoria, nuevo_contenido, nueva_imagen):
-                            st.success("✅ Noticia actualizada")
-                            del st.session_state.edit_noticia
-                            st.rerun()
-                with col2:
-                    if st.form_submit_button("❌ Cancelar"):
-                        del st.session_state.edit_noticia
-                        st.rerun()
+        for _, n in get_noticias().iterrows():
+            with st.expander(f"{n['titulo']} - {n['categoria']}"):
+                st.write(n['contenido'])
+                if st.button("🗑️ Eliminar", key=f"del_{n['id']}"):
+                    delete_noticia(n['id'])
+                    st.success("✅ Noticia eliminada")
+                    st.rerun()
     
-    # --- NEGOCIOS (ADMIN) - ACTUALIZADO CON VIDEOS ---
     elif "🏪 Negocios" in admin_opt:
         st.subheader("🏪 Gestionar Negocios")
-        
-        with st.expander("➕ CREAR nuevo negocio", expanded=True):
-            with st.form("fneg"):
-                nombre = st.text_input("Nombre del negocio *")
-                resena = st.text_area("Reseña *")
-                google_maps_url = st.text_input("Enlace Google Maps (opcional)", placeholder="https://maps.google.com/...")
-                video_url = st.text_input("Enlace YouTube (opcional)", placeholder="https://www.youtube.com/watch?v=XXXXX")
-                
-                # Mostrar vista previa del video si se ingresa una URL
-                if video_url and video_url.strip():
-                    video_id = extraer_video_id(video_url)
-                    if video_id:
-                        st.markdown("#### 📹 Vista previa del video")
-                        st.video(f"https://www.youtube.com/embed/{video_id}")
-                    else:
-                        st.warning("⚠️ URL de YouTube no válida. Debe ser como: https://www.youtube.com/watch?v=XXXXX")
-                
-                imagenes = st.file_uploader("Fotos (máximo 3)", type=["jpg", "png", "jpeg"], accept_multiple_files=True)
-                if len(imagenes) > 3:
-                    st.error("Máximo 3 fotos por negocio")
-                elif st.form_submit_button("➕ Agregar Negocio"):
-                    if nombre and resena:
-                        if add_negocio(nombre, resena, google_maps_url, video_url, imagenes):
-                            st.success("✅ Negocio agregado correctamente")
-                            st.rerun()
-                        else:
-                            st.error("❌ Error al agregar negocio")
-                    else:
-                        st.error("❌ Nombre y reseña son obligatorios")
+        with st.form("fneg"):
+            nombre = st.text_input("Nombre del negocio")
+            categoria = st.text_input("Categoría")
+            resena = st.text_area("Reseña")
+            direccion = st.text_input("Dirección")
+            telefono = st.text_input("Teléfono")
+            horario = st.text_input("Horario")
+            imagen = st.file_uploader("Foto", type=["jpg", "png", "jpeg"])
+            if st.form_submit_button("➕ Agregar Negocio"):
+                if nombre and resena:
+                    add_negocio(nombre, categoria, resena, direccion, telefono, horario, imagen)
+                    st.success("✅ Negocio agregado correctamente")
+                    st.rerun()
+                else:
+                    st.error("❌ Nombre y reseña son obligatorios")
         
         st.markdown("---")
         st.markdown("### 📋 Negocios existentes")
-        negocios = get_negocios()
-        if not negocios.empty:
-            for idx, n in negocios.iterrows():
-                with st.expander(f"🏪 {n['nombre']}"):
-                    if n.get('imagenes_url') and n['imagenes_url']:
-                        if isinstance(n['imagenes_url'], list):
-                            for img_url in n['imagenes_url']:
-                                mostrar_imagen_segura(img_url, 200)
-                        elif isinstance(n['imagenes_url'], str):
-                            mostrar_imagen_segura(n['imagenes_url'], 200)
-                    else:
-                        st.caption("📷 Sin imágenes")
-                    
-                    st.write(f"**Reseña:** {n['resena']}")
-                    
-                    # Mostrar video si existe
-                    if n.get('video_url') and n['video_url']:
-                        st.markdown("#### 🎥 Video actual")
-                        mostrar_video_youtube(n['video_url'], width_percent=30)
-                    
-                    if n.get('google_maps_url') and n['google_maps_url']:
-                        st.markdown(f"📍 [Ver en Google Maps]({n['google_maps_url']})")
-                    
-                    st.markdown("---")
-                    st.markdown("#### 💬 Opiniones del negocio")
-                    opiniones_neg = get_opiniones_negocio(n['id'])
-                    if not opiniones_neg.empty:
-                        for idx2, op in opiniones_neg.iterrows():
-                            stars = "⭐" * int(op['calificacion']) + "☆" * (5 - int(op['calificacion']))
-                            st.markdown(f"**👤 {op['usuario']}** {stars}")
-                            st.write(f"\"{op['comentario']}\"")
-                            st.caption(f"📅 {op['fecha']}")
-                            if st.button(f"🗑️ Eliminar opinión", key=f"del_opinion_{op['id']}_{idx2}"):
-                                if delete_opinion_negocio(op['id']):
-                                    st.rerun()
-                            st.divider()
-                    else:
-                        st.info("No hay opiniones para este negocio")
-                    
-                    col1, col2 = st.columns(2)
-                    with col1:
-                        if st.button(f"✏️ MODIFICAR", key=f"edit_neg_{n['id']}_{idx}"):
-                            st.session_state.edit_negocio = n.to_dict()
-                            st.rerun()
-                    with col2:
-                        if st.button(f"🗑️ ELIMINAR", key=f"del_neg_{n['id']}_{idx}"):
-                            if delete_negocio(n['id']):
-                                st.success("✅ Negocio eliminado")
-                                st.rerun()
-        else:
-            st.info("No hay negocios registrados")
-        
-        if 'edit_negocio' in st.session_state:
-            n = st.session_state.edit_negocio
-            st.markdown("---")
-            st.subheader(f"✏️ Modificando: {n['nombre']}")
-            with st.form("edit_negocio_form"):
-                nuevo_nombre = st.text_input("Nombre", value=n['nombre'])
-                nueva_resena = st.text_area("Reseña", value=n['resena'])
-                nuevo_google_maps = st.text_input("Enlace Google Maps", value=n.get('google_maps_url', ''))
-                nuevo_video = st.text_input("Enlace YouTube", value=n.get('video_url', ''))
-                
-                # Mostrar vista previa del video si se ingresa una URL
-                if nuevo_video and nuevo_video.strip():
-                    video_id = extraer_video_id(nuevo_video)
-                    if video_id:
-                        st.markdown("#### 📹 Vista previa del video")
-                        st.video(f"https://www.youtube.com/embed/{video_id}")
-                    else:
-                        st.warning("⚠️ URL de YouTube no válida")
-                
-                nuevas_imagenes = st.file_uploader("Nuevas fotos (opcional, máximo 3)", type=["jpg", "png", "jpeg"], accept_multiple_files=True)
-                col1, col2 = st.columns(2)
-                with col1:
-                    if st.form_submit_button("💾 Guardar cambios"):
-                        if update_negocio(n['id'], nuevo_nombre, nueva_resena, nuevo_google_maps, nuevo_video, nuevas_imagenes):
-                            st.success("✅ Negocio actualizado")
-                            del st.session_state.edit_negocio
-                            st.rerun()
-                with col2:
-                    if st.form_submit_button("❌ Cancelar"):
-                        del st.session_state.edit_negocio
-                        st.rerun()
+        for _, n in get_negocios().iterrows():
+            with st.expander(f"{n['nombre']} - {n['categoria']}"):
+                st.write(n['resena'])
+                if st.button("🗑️ Eliminar", key=f"del_neg_{n['id']}"):
+                    delete_negocio(n['id'])
+                    st.success("✅ Negocio eliminado")
+                    st.rerun()
     
-    # --- REFLEXIONES (ADMIN) ---
     elif "💭 Reflexiones" in admin_opt:
         st.subheader("💭 Gestionar Reflexiones")
-        
-        with st.expander("➕ CREAR nueva reflexión", expanded=True):
-            with st.form("fref"):
-                titulo = st.text_input("Título *")
-                versiculo = st.text_input("Versículo (opcional)")
-                contenido = st.text_area("Contenido *")
-                if st.form_submit_button("💾 Guardar como activa"):
-                    if titulo and contenido:
-                        if add_reflexion(titulo, contenido, versiculo):
-                            st.success("✅ Reflexión guardada")
-                            st.rerun()
-                        else:
-                            st.error("❌ Error al guardar")
-                    else:
-                        st.error("❌ Título y contenido son obligatorios")
+        with st.form("fref"):
+            titulo = st.text_input("Título")
+            versiculo = st.text_input("Versículo")
+            contenido = st.text_area("Contenido")
+            if st.form_submit_button("💾 Guardar Reflexión (activa)"):
+                if titulo and contenido:
+                    add_reflexion(titulo, contenido, versiculo)
+                    st.success("✅ Reflexión guardada como activa")
+                    st.rerun()
+                else:
+                    st.error("❌ Título y contenido son obligatorios")
         
         st.markdown("---")
-        st.markdown("### 📋 Reflexiones existentes")
-        reflexiones = get_reflexiones()
-        if not reflexiones.empty:
-            for idx, r in reflexiones.iterrows():
-                with st.expander(f"📖 {r['titulo']} - {r['fecha']}"):
-                    st.write(r['contenido'])
-                    if r.get('versiculo'):
-                        st.caption(f"📖 {r['versiculo']}")
-                    
-                    col1, col2, col3 = st.columns(3)
-                    with col1:
-                        if st.button(f"✏️ MODIFICAR", key=f"edit_ref_admin_{r['id']}_{idx}"):
-                            st.session_state.edit_reflexion = r.to_dict()
-                            st.rerun()
-                    with col2:
-                        if st.button(f"🗑️ ELIMINAR", key=f"del_ref_admin_{r['id']}_{idx}"):
-                            if delete_reflexion(r['id']):
-                                st.success("✅ Reflexión eliminada")
-                                st.rerun()
-                    with col3:
-                        if st.button(f"💬 COMENTARIOS", key=f"com_ref_{r['id']}_{idx}"):
-                            st.session_state.gestionar_comentarios_reflexion = r['id']
-                            st.rerun()
-                    
-                    if st.session_state.get('gestionar_comentarios_reflexion') == r['id']:
-                        gestionar_comentarios_admin("reflexion", r['id'], r['titulo'])
-                        if st.button("❌ Cerrar", key=f"cerrar_com_ref_{r['id']}_{idx}"):
-                            del st.session_state.gestionar_comentarios_reflexion
-                            st.rerun()
-        else:
-            st.info("No hay reflexiones registradas")
-        
-        if 'edit_reflexion' in st.session_state:
-            r = st.session_state.edit_reflexion
-            st.markdown("---")
-            st.subheader(f"✏️ Modificando: {r['titulo']}")
-            with st.form("edit_reflexion_admin_form"):
-                nuevo_titulo = st.text_input("Título", value=r['titulo'])
-                nuevo_versiculo = st.text_input("Versículo", value=r.get('versiculo', ''))
-                nuevo_contenido = st.text_area("Contenido", value=r['contenido'])
-                col1, col2 = st.columns(2)
-                with col1:
-                    if st.form_submit_button("💾 Guardar cambios"):
-                        if update_reflexion(r['id'], nuevo_titulo, nuevo_contenido, nuevo_versiculo):
-                            st.success("✅ Reflexión actualizada")
-                            del st.session_state.edit_reflexion
-                            st.rerun()
-                with col2:
-                    if st.form_submit_button("❌ Cancelar"):
-                        del st.session_state.edit_reflexion
-                        st.rerun()
+        st.markdown("### 📋 Reflexiones anteriores")
+        for _, r in get_reflexiones().iterrows():
+            with st.expander(f"{r['titulo']} - {r['fecha']}"):
+                st.write(r['contenido'])
+                if r['versiculo']:
+                    st.caption(f"📖 {r['versiculo']}")
+                if st.button("🗑️ Eliminar", key=f"del_ref_{r['id']}"):
+                    delete_reflexion(r['id'])
+                    st.success("✅ Reflexión eliminada")
+                    st.rerun()
     
-    # --- CRÓNICAS (ADMIN) ---
     elif "📜 Crónicas" in admin_opt:
         st.subheader("📜 Gestionar Crónicas")
-        
-        with st.expander("➕ CREAR nueva crónica", expanded=True):
-            with st.form("fcronica_admin"):
-                titulo = st.text_input("Título *")
-                lugar = st.text_input("Lugar *")
-                estado = st.selectbox("Estado", ["Miranda", "Carabobo", "Distrito Capital", "Zulia", "Lara", "Aragua", "Bolivar", "Anzoategui", "Merida", "Tachira", "Nueva Esparta", "Sucre", "Falcon", "Barinas", "Portuguesa", "Guarico", "Cojedes", "Trujillo", "Yaracuy", "Apure", "Amazonas", "Delta Amacuro", "Vargas"])
-                contenido = st.text_area("Contenido *")
-                imagenes = st.file_uploader("Fotos (máximo 3)", type=["jpg", "png", "jpeg"], accept_multiple_files=True)
-                if len(imagenes) > 3:
-                    st.error("Máximo 3 fotos por crónica")
-                elif st.form_submit_button("➕ Agregar Crónica"):
-                    if titulo and lugar and contenido:
-                        if add_cronica(titulo, contenido, lugar, estado, imagenes):
-                            st.success("✅ Crónica agregada correctamente")
-                            st.rerun()
-                        else:
-                            st.error("❌ Error al agregar crónica")
-                    else:
-                        st.error("❌ Título, lugar y contenido son obligatorios")
+        with st.form("fcro"):
+            titulo = st.text_input("Título")
+            lugar = st.text_input("Lugar")
+            estado = st.selectbox("Estado", ["Miranda", "Carabobo", "Distrito Capital", "Zulia", "Lara", "Aragua", "Bolivar", "Anzoategui", "Merida", "Tachira", "Nueva Esparta", "Sucre", "Falcon", "Barinas", "Portuguesa", "Guarico", "Cojedes", "Trujillo", "Yaracuy", "Apure", "Amazonas", "Delta Amacuro", "Vargas"])
+            contenido = st.text_area("Contenido")
+            if st.form_submit_button("💾 Guardar Crónica"):
+                if titulo and contenido:
+                    add_cronica(titulo, contenido, lugar, estado)
+                    st.success("✅ Crónica guardada correctamente")
+                    st.rerun()
+                else:
+                    st.error("❌ Título y contenido son obligatorios")
         
         st.markdown("---")
         st.markdown("### 📋 Crónicas existentes")
-        cronicas = get_cronicas()
-        if not cronicas.empty:
-            for idx, c in cronicas.iterrows():
-                with st.expander(f"📖 {c['titulo']} - {c['lugar']}, {c['estado']}"):
-                    if c.get('imagenes_url') and c['imagenes_url']:
-                        if isinstance(c['imagenes_url'], list):
-                            for img_url in c['imagenes_url']:
-                                mostrar_imagen_segura(img_url, 200)
-                        elif isinstance(c['imagenes_url'], str):
-                            mostrar_imagen_segura(c['imagenes_url'], 200)
-                    st.write(f"**Contenido:** {c['contenido']}")
-                    st.caption(f"📅 {c['fecha']}")
-                    
-                    col1, col2, col3 = st.columns(3)
-                    with col1:
-                        if st.button(f"✏️ MODIFICAR", key=f"edit_cron_admin_{c['id']}_{idx}"):
-                            st.session_state.edit_cronica = c.to_dict()
-                            st.rerun()
-                    with col2:
-                        if st.button(f"🗑️ ELIMINAR", key=f"del_cron_admin_{c['id']}_{idx}"):
-                            if delete_cronica(c['id']):
-                                st.success("✅ Crónica eliminada")
-                                st.rerun()
-                    with col3:
-                        if st.button(f"💬 COMENTARIOS", key=f"com_cron_{c['id']}_{idx}"):
-                            st.session_state.gestionar_comentarios_cronica = c['id']
-                            st.rerun()
-                    
-                    if st.session_state.get('gestionar_comentarios_cronica') == c['id']:
-                        gestionar_comentarios_admin("cronica", c['id'], c['titulo'])
-                        if st.button("❌ Cerrar", key=f"cerrar_com_cron_{c['id']}_{idx}"):
-                            del st.session_state.gestionar_comentarios_cronica
-                            st.rerun()
-        else:
-            st.info("No hay crónicas registradas")
-        
-        if 'edit_cronica' in st.session_state:
-            c = st.session_state.edit_cronica
-            st.markdown("---")
-            st.subheader(f"✏️ Modificando: {c['titulo']}")
-            with st.form("edit_cronica_admin_form"):
-                nuevo_titulo = st.text_input("Título", value=c['titulo'])
-                nuevo_lugar = st.text_input("Lugar", value=c['lugar'])
-                nuevo_estado = st.selectbox("Estado", ["Miranda", "Carabobo", "Distrito Capital", "Zulia", "Lara", "Aragua", "Bolivar", "Anzoategui", "Merida", "Tachira", "Nueva Esparta", "Sucre", "Falcon", "Barinas", "Portuguesa", "Guarico", "Cojedes", "Trujillo", "Yaracuy", "Apure", "Amazonas", "Delta Amacuro", "Vargas"], index=["Miranda", "Carabobo", "Distrito Capital", "Zulia", "Lara", "Aragua", "Bolivar", "Anzoategui", "Merida", "Tachira", "Nueva Esparta", "Sucre", "Falcon", "Barinas", "Portuguesa", "Guarico", "Cojedes", "Trujillo", "Yaracuy", "Apure", "Amazonas", "Delta Amacuro", "Vargas"].index(c['estado']))
-                nuevo_contenido = st.text_area("Contenido", value=c['contenido'])
-                nuevas_imagenes = st.file_uploader("Nuevas fotos (opcional, máximo 3)", type=["jpg", "png", "jpeg"], accept_multiple_files=True)
-                col1, col2 = st.columns(2)
-                with col1:
-                    if st.form_submit_button("💾 Guardar cambios"):
-                        if update_cronica(c['id'], nuevo_titulo, nuevo_contenido, nuevo_lugar, nuevo_estado, nuevas_imagenes):
-                            st.success("✅ Crónica actualizada")
-                            del st.session_state.edit_cronica
-                            st.rerun()
-                with col2:
-                    if st.form_submit_button("❌ Cancelar"):
-                        del st.session_state.edit_cronica
-                        st.rerun()
+        for _, c in get_cronicas().iterrows():
+            with st.expander(f"{c['titulo']} - {c['lugar']}"):
+                st.write(c['contenido'])
+                if st.button("🗑️ Eliminar", key=f"del_cron_{c['id']}"):
+                    delete_cronica(c['id'])
+                    st.success("✅ Crónica eliminada")
+                    st.rerun()
     
-    # --- VIDEOS ---
     elif "🎬 Videos" in admin_opt:
         st.subheader("🎬 Gestionar Videos")
-        st.info("📌 Sube tu video a YouTube y pega la URL aquí")
-        
-        with st.expander("➕ CREAR nuevo video", expanded=True):
-            with st.form("fvid"):
-                titulo = st.text_input("Título del video *")
-                url_youtube = st.text_input("URL de YouTube *", placeholder="https://www.youtube.com/watch?v=XXXXX")
-                if url_youtube and url_youtube.strip():
-                    video_id = extraer_video_id(url_youtube)
-                    if video_id:
-                        st.video(f"https://www.youtube.com/embed/{video_id}")
-                    else:
-                        st.warning("⚠️ URL no válida")
-                if st.form_submit_button("📤 Agregar Video"):
-                    if titulo and url_youtube:
-                        if add_video(titulo, url_youtube):
-                            st.rerun()
-                    else:
-                        st.error("❌ Título y URL son obligatorios")
+        with st.form("fvid"):
+            titulo = st.text_input("Título del video")
+            archivo = st.file_uploader("Archivo de video", type=["mp4", "avi", "mov", "mkv"])
+            if st.form_submit_button("📤 Subir Video"):
+                if titulo and archivo:
+                    add_video(titulo, archivo)
+                    st.success("✅ Video subido correctamente")
+                    st.rerun()
+                else:
+                    st.error("❌ Título y archivo son obligatorios")
         
         st.markdown("---")
         st.markdown("### 📋 Videos existentes")
-        videos = get_videos()
-        if not videos.empty:
-            for idx, v in videos.iterrows():
-                with st.expander(f"🎬 {v['titulo']}"):
-                    mostrar_video_youtube(v['video_url'], width_percent=50)
-                    st.caption(f"📅 {v['fecha']}")
-                    col1, col2 = st.columns(2)
-                    with col1:
-                        if st.button(f"✏️ MODIFICAR", key=f"edit_vid_{v['id']}_{idx}"):
-                            st.session_state.edit_video = v.to_dict()
-                            st.rerun()
-                    with col2:
-                        if st.button(f"🗑️ ELIMINAR", key=f"del_vid_{v['id']}_{idx}"):
-                            if delete_video(v['id']):
-                                st.success("✅ Video eliminado")
-                                st.rerun()
-        else:
-            st.info("No hay videos registrados")
-        
-        if 'edit_video' in st.session_state:
-            v = st.session_state.edit_video
-            st.markdown("---")
-            st.subheader(f"✏️ Modificando: {v['titulo']}")
-            with st.form("edit_video_form"):
-                nuevo_titulo = st.text_input("Título", value=v['titulo'])
-                nueva_url = st.text_input("URL de YouTube", value=v['video_url'])
-                if nueva_url:
-                    video_id = extraer_video_id(nueva_url)
-                    if video_id:
-                        st.video(f"https://www.youtube.com/embed/{video_id}")
-                col1, col2 = st.columns(2)
-                with col1:
-                    if st.form_submit_button("💾 Guardar cambios"):
-                        if update_video(v['id'], nuevo_titulo, nueva_url):
-                            st.success("✅ Video actualizado")
-                            del st.session_state.edit_video
-                            st.rerun()
-                with col2:
-                    if st.form_submit_button("❌ Cancelar"):
-                        del st.session_state.edit_video
-                        st.rerun()
+        for _, v in get_videos().iterrows():
+            with st.expander(v['titulo']):
+                mostrar_video(v['video_data'], v['formato'])
+                if st.button("🗑️ Eliminar", key=f"del_vid_{v['id']}"):
+                    delete_video(v['id'])
+                    st.success("✅ Video eliminado")
+                    st.rerun()
     
-    # --- TIKTOK ---
-    elif "📱 TikTok" in admin_opt:
-        st.subheader("📱 Gestionar Videos de TikTok")
-        
-        with st.expander("➕ CREAR nuevo TikTok", expanded=True):
-            with st.form("ftik"):
-                titulo = st.text_input("Título del video *")
-                url_tiktok = st.text_input("URL de TikTok *", placeholder="https://www.tiktok.com/@usuario/video/123456789")
-                if st.form_submit_button("📤 Agregar TikTok"):
-                    if titulo and url_tiktok:
-                        if add_tiktok(titulo, url_tiktok):
-                            st.rerun()
-                    else:
-                        st.error("❌ Título y URL son obligatorios")
-        
-        st.markdown("---")
-        st.markdown("### 📋 TikToks existentes")
-        tiktoks = get_tiktoks()
-        if not tiktoks.empty:
-            for idx, t in tiktoks.iterrows():
-                with st.expander(f"📱 {t['titulo']}"):
-                    mostrar_tiktok(t['tiktok_url'], width_percent=50)
-                    st.caption(f"📅 {t['fecha']}")
-                    col1, col2 = st.columns(2)
-                    with col1:
-                        if st.button(f"✏️ MODIFICAR", key=f"edit_tik_{t['id']}_{idx}"):
-                            st.session_state.edit_tiktok = t.to_dict()
-                            st.rerun()
-                    with col2:
-                        if st.button(f"🗑️ ELIMINAR", key=f"del_tik_{t['id']}_{idx}"):
-                            if delete_tiktok(t['id']):
-                                st.success("✅ TikTok eliminado")
-                                st.rerun()
-        else:
-            st.info("No hay TikToks registrados")
-    
-    # --- MUSICA ---
     elif "🎵 Música" in admin_opt:
         st.subheader("🎵 Gestionar Música")
-        st.info("📌 Sube tu música desde tu laptop (formato MP3)")
-        
-        with st.expander("➕ CREAR nueva canción", expanded=True):
-            with st.form("fmus"):
-                titulo = st.text_input("Título de la canción *")
-                audio_file = st.file_uploader("Archivo de audio (MP3) *", type=["mp3"])
-                if st.form_submit_button("📤 Agregar Música"):
-                    if titulo and audio_file:
-                        if add_musica(titulo, audio_file):
-                            st.rerun()
-                        else:
-                            st.error("❌ Error al agregar música")
-                    else:
-                        st.error("❌ Título y archivo de audio son obligatorios")
+        with st.form("fmus"):
+            titulo = st.text_input("Título de la canción")
+            archivo = st.file_uploader("Archivo de audio", type=["mp3", "wav", "ogg"])
+            if st.form_submit_button("📤 Subir Audio"):
+                if titulo and archivo:
+                    add_musica(titulo, archivo)
+                    st.success("✅ Audio subido correctamente")
+                    st.rerun()
+                else:
+                    st.error("❌ Título y archivo son obligatorios")
         
         st.markdown("---")
-        st.markdown("### 📋 Canciones existentes")
-        musicas = get_musicas()
-        if not musicas.empty:
-            for idx, m in musicas.iterrows():
-                with st.expander(f"🎵 {m['titulo']}"):
-                    if m.get('audio_url') and m['audio_url']:
-                        st.audio(m['audio_url'], format="audio/mp3")
-                        st.caption(f"📅 {m['fecha']}")
-                    else:
-                        st.warning("No hay URL de audio disponible")
-                    mostrar_seccion_comentarios("musica", m['id'], m['titulo'], es_admin)
-        else:
-            st.info("No hay canciones registradas")
-        
-        if 'edit_musica' in st.session_state:
-            m = st.session_state.edit_musica
-            st.markdown("---")
-            st.subheader(f"✏️ Modificando: {m['titulo']}")
-            with st.form("edit_musica_form"):
-                nuevo_titulo = st.text_input("Título", value=m['titulo'])
-                nuevo_audio = st.file_uploader("Nuevo archivo de audio (opcional)", type=["mp3"])
-                col1, col2 = st.columns(2)
-                with col1:
-                    if st.form_submit_button("💾 Guardar cambios"):
-                        if update_musica(m['id'], nuevo_titulo, nuevo_audio):
-                            st.success("✅ Música actualizada")
-                            del st.session_state.edit_musica
-                            st.rerun()
-                with col2:
-                    if st.form_submit_button("❌ Cancelar"):
-                        del st.session_state.edit_musica
-                        st.rerun()
+        st.markdown("### 📋 Archivos de música")
+        for _, m in get_musicas().iterrows():
+            with st.expander(m['titulo']):
+                mostrar_audio(m['audio_data'], m['formato'])
+                if st.button("🗑️ Eliminar", key=f"del_mus_{m['id']}"):
+                    delete_musica(m['id'])
+                    st.success("✅ Audio eliminado")
+                    st.rerun()
     
-    # --- DENUNCIAS (ADMIN) ---
     elif "⚠️ Denuncias" in admin_opt:
         st.subheader("⚠️ Gestionar Denuncias")
-        
-        denuncias = get_denuncias()
-        if not denuncias.empty:
-            for idx, d in denuncias.iterrows():
-                with st.expander(f"📌 {d['titulo']} - {d['estatus']}"):
-                    st.write(f"**Denunciante:** {d['denunciante']}")
-                    st.write(f"**Descripción:** {d['descripcion']}")
-                    st.write(f"**Ubicación:** {d['ubicacion']}")
-                    st.caption(f"📅 {d['fecha']}")
-                    
-                    nuevo_estado = st.selectbox("Cambiar estado:", ["Pendiente", "En revisión", "Resuelta", "Descartada"], 
-                                               index=["Pendiente", "En revisión", "Resuelta", "Descartada"].index(d['estatus']),
-                                               key=f"est_{d['id']}_{idx}")
-                    col1, col2 = st.columns(2)
-                    with col1:
-                        if st.button("✅ Actualizar estado", key=f"upd_{d['id']}_{idx}"):
-                            if update_denuncia_status(d['id'], nuevo_estado):
-                                st.success("Estado actualizado")
-                                st.rerun()
-                    with col2:
-                        if st.button("🗑️ ELIMINAR denuncia", key=f"del_den_{d['id']}_{idx}"):
-                            if delete_denuncia(d['id']):
-                                st.success("Denuncia eliminada")
-                                st.rerun()
-        else:
-            st.info("No hay denuncias registradas")
+        for _, d in get_denuncias().iterrows():
+            with st.expander(f"📌 {d['titulo']} - {d['estatus']}"):
+                st.write(f"**Denunciante:** {d['denunciante']}")
+                st.write(f"**Descripción:** {d['descripcion']}")
+                st.write(f"**Ubicación:** {d['ubicacion'] if d['ubicacion'] else 'No especificada'}")
+                nuevo = st.selectbox("Cambiar estado:", ["Pendiente", "En revisión", "Resuelta", "Descartada"], 
+                                    index=["Pendiente", "En revisión", "Resuelta", "Descartada"].index(d['estatus']), 
+                                    key=f"est_{d['id']}")
+                if st.button("✅ Actualizar", key=f"upd_{d['id']}"):
+                    update_denuncia_status(d['id'], nuevo)
+                    st.success("✅ Estado actualizado")
+                    st.rerun()
+                if st.button("🗑️ Eliminar", key=f"del_den_{d['id']}"):
+                    delete_denuncia(d['id'])
+                    st.success("✅ Denuncia eliminada")
+                    st.rerun()
     
-    # --- OPINIONES GENERALES (ADMIN) ---
     elif "💬 Opiniones" in admin_opt:
         st.subheader("💬 Gestionar Opiniones")
-        
         st.markdown("### ⏳ Opiniones pendientes de aprobar")
-        opiniones_pendientes = get_opiniones(aprobadas=False)
-        if not opiniones_pendientes.empty:
-            for idx, op in opiniones_pendientes.iterrows():
-                if not op['aprobada']:
-                    with st.expander(f"👤 {op['usuario']} - {op['calificacion']}⭐"):
-                        st.write(f"**Comentario:** {op['comentario']}")
-                        st.caption(f"📅 {op['fecha']}")
-                        col1, col2 = st.columns(2)
-                        with col1:
-                            if st.button("✅ APROBAR", key=f"aprob_{op['id']}_{idx}"):
-                                if approve_opinion(op['id']):
-                                    st.success("Opinión aprobada")
-                                    st.rerun()
-                        with col2:
-                            if st.button("🗑️ ELIMINAR", key=f"del_op_{op['id']}_{idx}"):
-                                if delete_opinion(op['id']):
-                                    st.success("Opinión eliminada")
-                                    st.rerun()
-        else:
-            st.info("No hay opiniones pendientes")
-        
-        st.markdown("---")
-        st.markdown("### ✅ Opiniones aprobadas")
-        opiniones_aprobadas = get_opiniones(aprobadas=True)
-        if not opiniones_aprobadas.empty:
-            for idx, op in opiniones_aprobadas.iterrows():
+        for _, op in get_opiniones(aprobadas=False).iterrows():
+            if not op['aprobada']:
                 with st.expander(f"👤 {op['usuario']} - {op['calificacion']}⭐"):
                     st.write(f"**Comentario:** {op['comentario']}")
                     st.caption(f"📅 {op['fecha']}")
-                    if st.button("🗑️ ELIMINAR", key=f"del_op_aprob_{op['id']}_{idx}"):
-                        if delete_opinion(op['id']):
-                            st.success("Opinión eliminada")
-                            st.rerun()
-        else:
-            st.info("No hay opiniones aprobadas")
-    
-    # --- PERSONAJES (ADMIN) ---
-    elif "👥 Personajes" in admin_opt:
-        st.subheader("👥 Gestionar Personajes")
-        
-        with st.expander("➕ CREAR nuevo personaje", expanded=True):
-            with st.form("fpersonaje_admin"):
-                nombre = st.text_input("Nombre del personaje *")
-                fecha_personaje = st.date_input("Fecha a mostrar", value=datetime.now().date())
-                descripcion = st.text_area("Biografía *")
-                imagen = st.file_uploader("Imagen", type=["jpg", "png", "jpeg"])
-                if st.form_submit_button("💾 Guardar Personaje"):
-                    if nombre and descripcion:
-                        if add_personaje(nombre, descripcion, imagen, fecha_personaje.strftime("%d/%m/%Y")):
-                            st.success("✅ Personaje guardado")
-                            st.rerun()
-                        else:
-                            st.error("❌ Error al guardar")
-                    else:
-                        st.error("❌ Nombre y biografía obligatorios")
-        
-        st.markdown("---")
-        st.markdown("### 📋 Personajes Registrados")
-        personajes = get_personajes()
-        if not personajes.empty:
-            for idx, p in personajes.iterrows():
-                with st.expander(f"👤 {p['nombre']} - {p['fecha']}"):
-                    mostrar_imagen_segura(p.get('imagen_url'), 150)
-                    st.write(f"**Biografía:** {p['descripcion']}")
-                    col1, col2, col3 = st.columns(3)
-                    with col1:
-                        if st.button(f"✏️ MODIFICAR", key=f"edit_pers_{p['id']}_{idx}"):
-                            st.session_state.edit_personaje = p.to_dict()
-                            st.rerun()
-                    with col2:
-                        if st.button(f"🗑️ ELIMINAR", key=f"del_pers_{p['id']}_{idx}"):
-                            if delete_personaje(p['id']):
-                                st.success(f"✅ {p['nombre']} eliminado")
-                                st.rerun()
-                    with col3:
-                        if st.button(f"⭐ DESTACAR HOY", key=f"destacar_pers_{p['id']}_{idx}"):
-                            if update_personaje(p['id'], p['nombre'], p['descripcion'], None, datetime.now().strftime("%d/%m/%Y")):
-                                st.success(f"✅ {p['nombre']} será el personaje destacado")
-                                st.rerun()
-        else:
-            st.info("No hay personajes registrados")
-        
-        if 'edit_personaje' in st.session_state:
-            p = st.session_state.edit_personaje
-            st.markdown("---")
-            st.subheader(f"✏️ Modificando: {p['nombre']}")
-            with st.form("edit_personaje_form"):
-                nuevo_nombre = st.text_input("Nombre", value=p['nombre'])
-                try:
-                    fecha_default = datetime.strptime(p['fecha'], "%d/%m/%Y").date()
-                except:
-                    fecha_default = datetime.now().date()
-                nueva_fecha = st.date_input("Fecha", value=fecha_default)
-                nueva_descripcion = st.text_area("Biografía", value=p['descripcion'])
-                nueva_imagen = st.file_uploader("Nueva imagen (opcional)", type=["jpg", "png", "jpeg"])
-                col1, col2 = st.columns(2)
-                with col1:
-                    if st.form_submit_button("💾 Guardar cambios"):
-                        if update_personaje(p['id'], nuevo_nombre, nueva_descripcion, nueva_imagen, nueva_fecha.strftime("%d/%m/%Y")):
-                            st.success("✅ Personaje actualizado")
-                            del st.session_state.edit_personaje
-                            st.rerun()
-                with col2:
-                    if st.form_submit_button("❌ Cancelar"):
-                        del st.session_state.edit_personaje
-                        st.rerun()
-    
-    # --- EL CRIMEN NO PAGA (ADMIN) ---
-    elif "⚖️ El Crimen No Paga" in admin_opt:
-        st.subheader("⚖️ Gestionar El Crimen No Paga")
-        
-        with st.expander("➕ CREAR nuevo caso", expanded=True):
-            with st.form("fcrimen"):
-                titulo = st.text_input("Título del caso *")
-                descripcion = st.text_area("Descripción *")
-                imagenes = st.file_uploader("Fotos (máximo 3)", type=["jpg", "png", "jpeg"], accept_multiple_files=True)
-                if len(imagenes) > 3:
-                    st.error("Máximo 3 fotos por caso")
-                elif st.form_submit_button("➕ Agregar Caso"):
-                    if titulo and descripcion:
-                        if add_crimen_no_paga(titulo, descripcion, imagenes):
-                            st.success("✅ Caso agregado correctamente")
-                            st.rerun()
-                        else:
-                            st.error("❌ Error al agregar caso")
-                    else:
-                        st.error("❌ Título y descripción son obligatorios")
-        
-        st.markdown("---")
-        st.markdown("### 📋 Casos existentes")
-        crimenes = get_crimen_no_paga()
-        if not crimenes.empty:
-            for idx, c in crimenes.iterrows():
-                with st.expander(f"⚖️ {c['titulo']} - {c['fecha']}"):
-                    if c.get('imagenes_url') and c['imagenes_url']:
-                        if isinstance(c['imagenes_url'], list):
-                            for img_url in c['imagenes_url']:
-                                mostrar_imagen_segura(img_url, 200)
-                        elif isinstance(c['imagenes_url'], str):
-                            mostrar_imagen_segura(c['imagenes_url'], 200)
-                    st.write(f"**Descripción:** {c['descripcion']}")
-                    st.caption(f"📅 Publicado: {c['fecha']}")
                     col1, col2 = st.columns(2)
                     with col1:
-                        if st.button(f"✏️ MODIFICAR", key=f"edit_crimen_{c['id']}_{idx}"):
-                            st.session_state.edit_crimen = c.to_dict()
+                        if st.button("✅ Aprobar", key=f"aprob_{op['id']}"):
+                            approve_opinion(op['id'])
+                            st.success("✅ Opinión aprobada")
                             st.rerun()
                     with col2:
-                        if st.button(f"🗑️ ELIMINAR", key=f"del_crimen_{c['id']}_{idx}"):
-                            if delete_crimen_no_paga(c['id']):
-                                st.success("✅ Caso eliminado")
-                                st.rerun()
-        else:
-            st.info("No hay casos registrados")
-        
-        if 'edit_crimen' in st.session_state:
-            c = st.session_state.edit_crimen
-            st.markdown("---")
-            st.subheader(f"✏️ Modificando: {c['titulo']}")
-            with st.form("edit_crimen_form"):
-                nuevo_titulo = st.text_input("Título", value=c['titulo'])
-                nueva_descripcion = st.text_area("Descripción", value=c['descripcion'])
-                nuevas_imagenes = st.file_uploader("Nuevas fotos (opcional, máximo 3)", type=["jpg", "png", "jpeg"], accept_multiple_files=True)
-                col1, col2 = st.columns(2)
-                with col1:
-                    if st.form_submit_button("💾 Guardar cambios"):
-                        if update_crimen_no_paga(c['id'], nuevo_titulo, nueva_descripcion, nuevas_imagenes):
-                            st.success("✅ Caso actualizado")
-                            del st.session_state.edit_crimen
+                        if st.button("🗑️ Eliminar", key=f"del_op_{op['id']}"):
+                            delete_opinion(op['id'])
+                            st.success("✅ Opinión eliminada")
                             st.rerun()
-                with col2:
-                    if st.form_submit_button("❌ Cancelar"):
-                        del st.session_state.edit_crimen
-                        st.rerun()
+        
+        st.markdown("---")
+        st.markdown("### ✅ Opiniones aprobadas")
+        for _, op in get_opiniones(aprobadas=True).iterrows():
+            with st.expander(f"👤 {op['usuario']} - {op['calificacion']}⭐"):
+                st.write(f"**Comentario:** {op['comentario']}")
+                st.caption(f"📅 {op['fecha']}")
+                if st.button("🗑️ Eliminar", key=f"del_op_aprob_{op['id']}"):
+                    delete_opinion(op['id'])
+                    st.success("✅ Opinión eliminada")
+                    st.rerun()
     
-    # --- CONFIGURACION ---
     elif "⚙️ Configuración" in admin_opt:
         st.subheader("⚙️ Configuración del Sistema")
         
-        st.markdown("### ❤️ Estadísticas de Me gusta")
-        col_est1, col_est2, col_est3 = st.columns(3)
-        total_likes_admin = obtener_total_likes()
-        likes_reales_admin = obtener_likes_reales()
-        likes_auto_admin = obtener_likes_automaticos()
-        
-        with col_est1:
-            st.metric("👍 Total Me gusta", f"{total_likes_admin:,}")
-        with col_est2:
-            st.metric("👤 Likes reales", f"{likes_reales_admin:,}")
-        with col_est3:
-            st.metric("🤖 Likes automáticos", f"{likes_auto_admin:,}")
-        
-        st.markdown("---")
-        st.markdown("### 👥 Estadísticas de Visitantes")
-        visitas_admin = get_visitas()
-        st.metric("🚪 Total Visitantes", f"{visitas_admin:,}")
-        st.caption("💡 Cada 20 visitas se agregan 2 likes automáticos")
-        
-        st.markdown("---")
-        st.markdown("### 💬 Estadísticas de Comentarios")
-        try:
-            response = supabase.table("comentarios").select("*", count="exact").execute()
-            total_comentarios = response.count if response.count else 0
-            st.metric("📝 Total Comentarios", total_comentarios)
-        except:
-            st.info("No hay comentarios registrados")
-        
-        st.markdown("---")
         st.markdown("### 💵 Tipo de Cambio Dólar BCV")
-        dolar_actual = get_dolar()
-        st.metric("Valor actual", f"{dolar_actual:.2f} Bs")
-        nuevo_dolar = st.number_input("Nuevo valor:", value=float(dolar_actual), step=0.01, format="%.2f")
-        if st.button("💾 Actualizar Dólar", key="btn_dolar_admin"):
-            if actualizar_dolar_manual(nuevo_dolar):
-                st.success("✅ Dólar actualizado correctamente")
-                st.rerun()
-            else:
-                st.error("❌ Error al actualizar")
+        st.write(f"Valor actual: **{dolar:.2f} Bs**")
+        nuevo_dolar = st.number_input("Nuevo valor:", value=float(dolar), step=0.01, format="%.2f")
+        if st.button("💾 Actualizar Dólar"):
+            actualizar_dolar_manual(nuevo_dolar)
+            st.success("✅ Valor del dólar actualizado")
+            st.rerun()
         
         st.markdown("---")
         st.markdown("### 🖼️ Logo de la aplicación")
-        logo_actual = get_logo()
-        if logo_actual:
-            st.image(logo_actual, width=150)
+        if logo:
+            st.image(logo, width=150)
         nuevo_logo = st.file_uploader("Subir nuevo logo", type=["png", "jpg", "jpeg"])
-        if nuevo_logo and st.button("💾 Guardar Logo", key="btn_logo"):
-            url_logo = subir_imagen_storage(nuevo_logo, "logo")
-            if url_logo:
-                if save_logo(url_logo):
-                    st.success("✅ Logo guardado")
-                    st.rerun()
-                else:
-                    st.error("❌ Error al guardar logo")
+        if nuevo_logo and st.button("💾 Guardar Logo"):
+            b64 = img_a_base64(nuevo_logo)
+            if b64:
+                save_logo(b64)
+                st.success("✅ Logo guardado correctamente")
+                st.rerun()
 
 # ============================================
 # FOOTER
 # ============================================
 st.markdown("""
 <div class="bronze-footer">
-    <div style="position: relative;">
-        <div style="position: absolute; top: 15px; left: 15px; width: 22px; height: 22px; background: radial-gradient(circle at 30% 30%, #bbb, #444); border-radius: 50%; box-shadow: 2px 2px 6px rgba(0,0,0,0.6); border: 1px solid #d4af37;"></div>
-        <div style="position: absolute; top: 15px; right: 15px; width: 22px; height: 22px; background: radial-gradient(circle at 30% 30%, #bbb, #444); border-radius: 50%; box-shadow: 2px 2px 6px rgba(0,0,0,0.6); border: 1px solid #d4af37;"></div>
-        <div style="position: absolute; bottom: 15px; left: 15px; width: 22px; height: 22px; background: radial-gradient(circle at 30% 30%, #bbb, #444); border-radius: 50%; box-shadow: 2px 2px 6px rgba(0,0,0,0.6); border: 1px solid #d4af37;"></div>
-        <div style="position: absolute; bottom: 15px; right: 15px; width: 22px; height: 22px; background: radial-gradient(circle at 30% 30%, #bbb, #444); border-radius: 50%; box-shadow: 2px 2px 6px rgba(0,0,0,0.6); border: 1px solid #d4af37;"></div>
-        <p style="font-size: 1.8em; letter-spacing: 4px; color: #ffd700; font-family: 'Times New Roman', serif; font-weight: bold;">DESARROLLADO POR WILLIAN ALMENAR</p>
-        <p style="color: #ffd700; font-family: 'Times New Roman', serif; font-weight: bold;">Prohibida la reproducción total o parcial</p>
-        <p style="color: #ffd700; font-family: 'Times New Roman', serif; font-weight: bold;">DERECHOS RESERVADOS</p>
-        <p style="color: #ffd700; font-family: 'Times New Roman', serif; font-weight: bold;">Santa Teresa del Tuy, 2026</p>
-    </div>
+    <div class="screw screw-tl"></div>
+    <div class="screw screw-tr"></div>
+    <div class="screw screw-bl"></div>
+    <div class="screw screw-br"></div>
+    <p class="titulo">DESARROLLADO POR WILLIAN ALMENAR</p>
+    <p>Prohibida la reproducción total o parcial</p>
+    <p>DERECHOS RESERVADOS</p>
+    <p>Santa Teresa del Tuy, 2026</p>
 </div>
 """, unsafe_allow_html=True)
