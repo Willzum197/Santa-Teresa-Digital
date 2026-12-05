@@ -52,10 +52,10 @@ def actualizar_dolar_manual(nuevo_valor):
         return False
 
 # ============================================
-# BASE DE DATOS DE ENFERMEDADES (200 ENFERMEDADES)
+# BASE DE DATOS DE ENFERMEDADES (MOTOR DE DIAGNÓSTICO)
 # ============================================
 BASE_DATOS_ENFERMEDADES = {
-    # === ENFERMEDADES CARDIOVASCULARES (15) ===
+    # === ENFERMEDADES CARDIOVASCULARES ===
     "Hipertensión Arterial": {
         "sintomas": ["dolor de cabeza", "visión borrosa", "fatiga", "palpitaciones", "mareos", "sangrado nasal", "dificultad para respirar", "zumbido en oídos"],
         "factores_riesgo": ["sobrepeso", "obesidad", "tabaquismo", "sedentarismo", "estrés", "historia familiar", "consumo de sal"],
@@ -101,98 +101,8 @@ BASE_DATOS_ENFERMEDADES = {
         "tratamiento": "Antiarrítmicos, betabloqueadores, marcapasos",
         "solo_mujeres": False
     },
-    "Insuficiencia Cardíaca": {
-        "sintomas": ["dificultad para respirar", "fatiga", "hinchazón de pies", "hinchazón de tobillos", "aumento de peso", "tos", "palpitaciones"],
-        "factores_riesgo": ["hipertensión", "enfermedad coronaria", "diabetes", "obesidad", "tabaquismo", "historia familiar"],
-        "especialidad": "Cardiología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Control de peso", "Reducir consumo de sal", "Ejercicio moderado", "Consulta con cardiólogo"],
-        "tratamiento": "Diuréticos, betabloqueadores, inhibidores ECA",
-        "solo_mujeres": False
-    },
-    "Angina de Pecho": {
-        "sintomas": ["dolor en el pecho", "opresión en el pecho", "dificultad para respirar", "fatiga", "náuseas", "sudoración", "mareos"],
-        "factores_riesgo": ["hipertensión", "colesterol alto", "tabaquismo", "diabetes", "sedentarismo", "estrés"],
-        "especialidad": "Cardiología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Reposo inmediato", "Nitroglicerina sublingual", "Evitar esfuerzos", "Consulta con cardiólogo"],
-        "tratamiento": "Nitroglicerina, betabloqueadores, aspirina",
-        "solo_mujeres": False
-    },
-    "Aneurisma Aórtico": {
-        "sintomas": ["dolor abdominal", "dolor en el pecho", "dolor de espalda", "palpitaciones", "dificultad para respirar", "náuseas", "vómitos"],
-        "factores_riesgo": ["hipertensión", "tabaquismo", "colesterol alto", "historia familiar", "edad > 60"],
-        "especialidad": "Cardiología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "Reposo absoluto", "No automedicarse", "Consulta con cirujano vascular"],
-        "tratamiento": "Cirugía de reparación, stent endovascular",
-        "solo_mujeres": False
-    },
-    "Fibrilación Auricular": {
-        "sintomas": ["palpitaciones", "mareos", "dificultad para respirar", "fatiga", "dolor en el pecho", "desmayos", "ansiedad"],
-        "factores_riesgo": ["hipertensión", "enfermedad coronaria", "hipertiroidismo", "diabetes", "consumo de alcohol"],
-        "especialidad": "Cardiología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Control médico urgente", "Evitar alcohol y cafeína", "Monitoreo cardíaco", "Consulta con cardiólogo"],
-        "tratamiento": "Anticoagulantes, betabloqueadores, cardioversión",
-        "solo_mujeres": False
-    },
-    "Taquicardia Sinusal": {
-        "sintomas": ["palpitaciones", "ansiedad", "mareos", "dificultad para respirar", "fatiga", "dolor en el pecho", "sudoración"],
-        "factores_riesgo": ["estrés", "ansiedad", "fiebre", "anemia", "hipertiroidismo", "consumo de cafeína"],
-        "especialidad": "Cardiología",
-        "urgencia": "Media",
-        "recomendaciones": ["Técnicas de relajación", "Evitar estimulantes", "Consulta con cardiólogo", "Monitoreo cardíaco"],
-        "tratamiento": "Betabloqueadores, manejo de ansiedad",
-        "solo_mujeres": False
-    },
-    "Bradicardia Sinusal": {
-        "sintomas": ["fatiga", "mareos", "desmayos", "dificultad para respirar", "palpitaciones", "confusión", "dolor en el pecho"],
-        "factores_riesgo": ["edad avanzada", "hipotiroidismo", "bloqueo cardíaco", "medicamentos", "enfermedad coronaria"],
-        "especialidad": "Cardiología",
-        "urgencia": "Media",
-        "recomendaciones": ["Consulta con cardiólogo", "Monitoreo cardíaco", "Evitar medicamentos que bajen la frecuencia"],
-        "tratamiento": "Marcapasos, ajuste de medicamentos",
-        "solo_mujeres": False
-    },
-    "Cardiopatía Isquémica": {
-        "sintomas": ["dolor en el pecho", "dificultad para respirar", "fatiga", "palpitaciones", "náuseas", "sudoración", "mareos"],
-        "factores_riesgo": ["hipertensión", "colesterol alto", "tabaquismo", "diabetes", "sedentarismo", "historia familiar"],
-        "especialidad": "Cardiología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Control de factores de riesgo", "Dieta saludable", "Ejercicio moderado", "Consulta con cardiólogo"],
-        "tratamiento": "Aspirina, estatinas, betabloqueadores, revascularización",
-        "solo_mujeres": False
-    },
-    "Miocardiopatía Dilatada": {
-        "sintomas": ["dificultad para respirar", "fatiga", "hinchazón de pies", "hinchazón de tobillos", "palpitaciones", "dolor en el pecho"],
-        "factores_riesgo": ["infecciones virales", "alcoholismo", "hipertensión", "historia familiar", "embarazo"],
-        "especialidad": "Cardiología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Control médico estricto", "Dieta baja en sal", "Ejercicio moderado", "Consulta con cardiólogo"],
-        "tratamiento": "Diuréticos, betabloqueadores, inhibidores ECA, trasplante",
-        "solo_mujeres": False
-    },
-    "Endocarditis Infecciosa": {
-        "sintomas": ["fiebre", "escalofríos", "fatiga", "dolor articular", "dolor muscular", "palpitaciones", "dificultad para respirar"],
-        "factores_riesgo": ["válvulas cardíacas dañadas", "drogas intravenosas", "infecciones dentales", "catéteres"],
-        "especialidad": "Cardiología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "Reposo", "Antibióticos", "Consulta con cardiólogo"],
-        "tratamiento": "Antibióticos intravenosos, cirugía de válvulas",
-        "solo_mujeres": False
-    },
-    "Pericarditis": {
-        "sintomas": ["dolor en el pecho", "fiebre", "fatiga", "dificultad para respirar", "palpitaciones", "tos", "náuseas"],
-        "factores_riesgo": ["infecciones virales", "enfermedades autoinmunes", "insuficiencia renal", "traumatismos"],
-        "especialidad": "Cardiología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "Reposo", "Antiinflamatorios", "Consulta con cardiólogo"],
-        "tratamiento": "Antiinflamatorios, colchicina, corticoides",
-        "solo_mujeres": False
-    },
     
-    # === ENFERMEDADES RESPIRATORIAS (15) ===
+    # === ENFERMEDADES RESPIRATORIAS ===
     "Bronquitis Aguda": {
         "sintomas": ["tos", "producción de moco", "dificultad para respirar", "sibilancias", "dolor en el pecho", "fiebre", "fatiga"],
         "factores_riesgo": ["tabaquismo", "exposición a contaminantes", "infecciones virales", "bajas defensas", "cambios bruscos de temperatura"],
@@ -200,15 +110,6 @@ BASE_DATOS_ENFERMEDADES = {
         "urgencia": "Media",
         "recomendaciones": ["Reposo", "Aumentar consumo de líquidos", "Usar humidificador", "Consulta con neumólogo si persiste"],
         "tratamiento": "Broncodilatadores, antiinflamatorios, antibióticos si es bacteriana",
-        "solo_mujeres": False
-    },
-    "Bronquitis Crónica": {
-        "sintomas": ["tos crónica", "producción de moco", "dificultad para respirar", "fatiga", "sibilancias", "infecciones frecuentes"],
-        "factores_riesgo": ["tabaquismo", "exposición a contaminantes", "infecciones repetidas", "historia familiar"],
-        "especialidad": "Neumología",
-        "urgencia": "Media",
-        "recomendaciones": ["Dejar de fumar", "Evitar contaminantes", "Rehabilitación pulmonar", "Consulta con neumólogo"],
-        "tratamiento": "Broncodilatadores, corticosteroides, oxigenoterapia",
         "solo_mujeres": False
     },
     "Catarro Común (Resfriado)": {
@@ -229,24 +130,6 @@ BASE_DATOS_ENFERMEDADES = {
         "tratamiento": "Antibióticos, antipiréticos, oxigenoterapia si es necesario",
         "solo_mujeres": False
     },
-    "Neumonía Viral": {
-        "sintomas": ["fiebre", "tos seca", "dificultad para respirar", "fatiga", "dolor muscular", "dolor de cabeza", "escalofríos"],
-        "factores_riesgo": ["edad avanzada", "inmunosupresión", "enfermedades crónicas", "tabaquismo"],
-        "especialidad": "Neumología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Reposo", "Hidratación", "Oxigenoterapia si es necesario"],
-        "tratamiento": "Antivirales, antipiréticos, oxigenoterapia",
-        "solo_mujeres": False
-    },
-    "Neumonía Bacteriana": {
-        "sintomas": ["fiebre alta", "tos con flema purulenta", "dificultad para respirar", "dolor en el pecho", "escalofríos", "fatiga"],
-        "factores_riesgo": ["edad avanzada", "tabaquismo", "enfermedades crónicas", "inmunosupresión"],
-        "especialidad": "Neumología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Antibióticos", "Reposo", "Hidratación"],
-        "tratamiento": "Antibióticos, antipiréticos, oxigenoterapia",
-        "solo_mujeres": False
-    },
     "Asma Bronquial": {
         "sintomas": ["dificultad para respirar", "sibilancias", "tos", "opresión en el pecho", "fatiga", "sensación de ahogo"],
         "factores_riesgo": ["alergias", "historia familiar", "tabaquismo", "obesidad", "exposición a alérgenos"],
@@ -254,15 +137,6 @@ BASE_DATOS_ENFERMEDADES = {
         "urgencia": "Alta",
         "recomendaciones": ["Usar inhalador de rescate", "Evitar alérgenos", "Consulta con neumólogo"],
         "tratamiento": "Broncodilatadores, corticosteroides inhalados",
-        "solo_mujeres": False
-    },
-    "Asma Alérgica": {
-        "sintomas": ["dificultad para respirar", "sibilancias", "tos", "opresión en el pecho", "fatiga", "sensación de ahogo"],
-        "factores_riesgo": ["alergias", "historia familiar", "exposición a alérgenos", "cambios climáticos"],
-        "especialidad": "Neumología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Evitar alérgenos", "Usar inhalador", "Consulta con neumólogo", "Tratamiento de alergias"],
-        "tratamiento": "Broncodilatadores, corticosteroides, antihistamínicos",
         "solo_mujeres": False
     },
     "EPOC (Enfermedad Pulmonar Obstructiva Crónica)": {
@@ -274,107 +148,8 @@ BASE_DATOS_ENFERMEDADES = {
         "tratamiento": "Broncodilatadores, corticosteroides, oxigenoterapia",
         "solo_mujeres": False
     },
-    "Enfisema Pulmonar": {
-        "sintomas": ["dificultad para respirar", "tos crónica", "producción de moco", "fatiga", "pérdida de peso", "opresión en el pecho"],
-        "factores_riesgo": ["tabaquismo", "exposición a contaminantes", "historia familiar", "edad > 50"],
-        "especialidad": "Neumología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Dejar de fumar", "Rehabilitación pulmonar", "Oxigenoterapia", "Consulta con neumólogo"],
-        "tratamiento": "Broncodilatadores, corticosteroides, oxigenoterapia",
-        "solo_mujeres": False
-    },
-    "Fibrosis Pulmonar": {
-        "sintomas": ["dificultad para respirar", "tos seca", "fatiga", "pérdida de peso", "dolor en el pecho", "dedos en palillo"],
-        "factores_riesgo": ["exposición a toxinas", "tabaquismo", "enfermedades autoinmunes", "historia familiar"],
-        "especialidad": "Neumología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Oxigenoterapia", "Rehabilitación pulmonar", "Evitar irritantes", "Consulta con neumólogo"],
-        "tratamiento": "Pirfenidona, nintedanib, oxigenoterapia",
-        "solo_mujeres": False
-    },
-    "Neumotórax": {
-        "sintomas": ["dolor en el pecho", "dificultad para respirar", "tos", "fatiga", "palpitaciones", "ansiedad"],
-        "factores_riesgo": ["tabaquismo", "enfermedad pulmonar", "traumatismos", "historia familiar"],
-        "especialidad": "Neumología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "Oxigenoterapia", "Reposo", "No automedicarse"],
-        "tratamiento": "Toracocentesis, drenaje pleural, cirugía",
-        "solo_mujeres": False
-    },
-    "Derrame Pleural": {
-        "sintomas": ["dificultad para respirar", "dolor en el pecho", "tos", "fiebre", "fatiga", "pérdida de peso"],
-        "factores_riesgo": ["insuficiencia cardíaca", "infecciones", "cáncer", "enfermedades autoinmunes"],
-        "especialidad": "Neumología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Toracocentesis", "Tratamiento de la causa", "Consulta con neumólogo"],
-        "tratamiento": "Toracocentesis, diuréticos, tratamiento de la causa",
-        "solo_mujeres": False
-    },
-    "Tuberculosis Pulmonar": {
-        "sintomas": ["tos crónica", "fiebre", "sudoración nocturna", "pérdida de peso", "fatiga", "hemoptisis", "dolor en el pecho"],
-        "factores_riesgo": ["contacto con infectados", "inmunosupresión", "desnutrición", "tabaquismo", "hacinamiento"],
-        "especialidad": "Infectología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Aislamiento", "Tratamiento antituberculoso", "Seguimiento médico"],
-        "tratamiento": "Antibióticos para TB (isoniazida, rifampicina, etambutol, pirazinamida)",
-        "solo_mujeres": False
-    },
-    "SARS-CoV-2 (COVID-19)": {
-        "sintomas": ["fiebre", "tos", "dificultad para respirar", "fatiga", "dolor de cabeza", "pérdida de olfato", "pérdida de gusto", "dolor de garganta"],
-        "factores_riesgo": ["edad avanzada", "enfermedades crónicas", "obesidad", "inmunosupresión", "contacto con infectados"],
-        "especialidad": "Infectología",
-        "urgencia": "Alta",
-        "recomendaciones": ["AISLAMIENTO INMEDIATO", "ACUDIR AL MÉDICO URGENTEMENTE", "Hidratación", "Monitoreo de oxígeno"],
-        "tratamiento": "Antivirales, antipiréticos, oxigenoterapia, vacunación",
-        "solo_mujeres": False
-    },
-    "Gripe (Influenza)": {
-        "sintomas": ["fiebre alta", "tos", "dolor de garganta", "dolor muscular", "dolor de cabeza", "fatiga", "escalofríos"],
-        "factores_riesgo": ["contacto con personas enfermas", "bajas defensas", "cambios de temperatura"],
-        "especialidad": "Medicina General",
-        "urgencia": "Media",
-        "recomendaciones": ["Reposo", "Aumentar líquidos", "Antipiréticos", "Consulta si empeora"],
-        "tratamiento": "Antivirales, antipiréticos, descanso",
-        "solo_mujeres": False
-    },
-    "Faringitis": {
-        "sintomas": ["dolor de garganta", "dificultad para tragar", "fiebre", "fatiga", "dolor de cabeza", "inflamación de ganglios"],
-        "factores_riesgo": ["infecciones virales", "tabaquismo", "alergias", "cambios climáticos", "bajas defensas"],
-        "especialidad": "Otorrinolaringología",
-        "urgencia": "Media",
-        "recomendaciones": ["Gárgaras con agua tibia y sal", "Aumentar líquidos", "Reposo vocal", "Consulta si persiste"],
-        "tratamiento": "Antibióticos si es bacteriana, antiinflamatorios, analgésicos",
-        "solo_mujeres": False
-    },
-    "Amigdalitis": {
-        "sintomas": ["dolor de garganta", "dificultad para tragar", "fiebre", "inflamación de amígdalas", "dolor de cabeza", "fatiga"],
-        "factores_riesgo": ["infecciones virales", "bacterianas", "bajas defensas", "contacto con infectados"],
-        "especialidad": "Otorrinolaringología",
-        "urgencia": "Media",
-        "recomendaciones": ["Reposo", "Aumentar líquidos", "Gárgaras", "Consulta con otorrinolaringólogo"],
-        "tratamiento": "Antibióticos, antiinflamatorios, analgésicos, cirugía en casos recurrentes",
-        "solo_mujeres": False
-    },
-    "Sinusitis": {
-        "sintomas": ["dolor facial", "congestión nasal", "secreción nasal", "dolor de cabeza", "fiebre", "fatiga", "dolor dental"],
-        "factores_riesgo": ["alergias", "infecciones respiratorias", "tabaquismo", "pólipos nasales", "desviación del tabique"],
-        "especialidad": "Otorrinolaringología",
-        "urgencia": "Media",
-        "recomendaciones": ["Inhalaciones de vapor", "Descongestionantes", "Aumentar líquidos", "Consulta con otorrinolaringólogo"],
-        "tratamiento": "Antibióticos, descongestionantes, corticoides nasales",
-        "solo_mujeres": False
-    },
-    "Rinitis Alérgica": {
-        "sintomas": ["estornudos", "congestión nasal", "secreción nasal", "picazón en nariz", "picazón en ojos", "lagrimeo", "tos"],
-        "factores_riesgo": ["alergias", "historia familiar", "exposición a alérgenos", "cambios climáticos"],
-        "especialidad": "Alergología",
-        "urgencia": "Baja",
-        "recomendaciones": ["Evitar alérgenos", "Antihistamínicos", "Lavados nasales", "Consulta con alergólogo"],
-        "tratamiento": "Antihistamínicos, corticoides nasales, inmunoterapia",
-        "solo_mujeres": False
-    },
     
-    # === ENFERMEDADES NEUROLÓGICAS (15) ===
+    # === ENFERMEDADES NEUROLÓGICAS ===
     "Cefalea Tensional": {
         "sintomas": ["dolor de cabeza", "sensación de presión", "dolor en la nuca", "dolor en los hombros", "irritabilidad", "dificultad para concentrarse"],
         "factores_riesgo": ["estrés", "ansiedad", "falta de sueño", "mala postura", "tensión muscular"],
@@ -393,24 +168,6 @@ BASE_DATOS_ENFERMEDADES = {
         "tratamiento": "Triptanos, antiinflamatorios, betabloqueadores",
         "solo_mujeres": False
     },
-    "Migraña con Aura": {
-        "sintomas": ["aura visual", "dolor de cabeza pulsátil", "náuseas", "vómitos", "sensibilidad a la luz", "sensibilidad al sonido", "fatiga"],
-        "factores_riesgo": ["estrés", "cambios hormonales", "historia familiar", "consumo de alcohol", "alimentos específicos"],
-        "especialidad": "Neurología",
-        "urgencia": "Media",
-        "recomendaciones": ["Descanso en lugar oscuro", "Hidratación", "Evitar factores desencadenantes", "Consulta con neurólogo"],
-        "tratamiento": "Triptanos, antiinflamatorios, betabloqueadores",
-        "solo_mujeres": False
-    },
-    "Migraña Crónica": {
-        "sintomas": ["dolor de cabeza frecuente", "náuseas", "vómitos", "sensibilidad a la luz", "sensibilidad al sonido", "fatiga", "depresión"],
-        "factores_riesgo": ["estrés", "cambios hormonales", "historia familiar", "consumo de alcohol", "alimentos específicos"],
-        "especialidad": "Neurología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Consulta con neurólogo", "Tratamiento preventivo", "Evitar factores desencadenantes", "Registro de migrañas"],
-        "tratamiento": "Betabloqueadores, antidepresivos, anticonvulsivantes, toxina botulínica",
-        "solo_mujeres": False
-    },
     "Neuritis": {
         "sintomas": ["dolor agudo", "hormigueo", "entumecimiento", "debilidad muscular", "quemazón", "sensibilidad al tacto", "dificultad para mover"],
         "factores_riesgo": ["diabetes", "alcoholismo", "infecciones virales", "deficiencias nutricionales", "enfermedades autoinmunes"],
@@ -420,15 +177,6 @@ BASE_DATOS_ENFERMEDADES = {
         "tratamiento": "Antiinflamatorios, analgésicos, vitaminas del complejo B",
         "solo_mujeres": False
     },
-    "Neuralgia del Trigémino": {
-        "sintomas": ["dolor facial intenso", "dolor en la mandíbula", "dolor en el ojo", "dolor en la mejilla", "espasmos faciales", "sensibilidad al tacto"],
-        "factores_riesgo": ["edad > 50", "esclerosis múltiple", "compresión vascular", "traumatismos faciales"],
-        "especialidad": "Neurología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Consulta con neurólogo", "Medicamentos anticonvulsivantes", "Evitar factores desencadenantes", "Cirugía en casos graves"],
-        "tratamiento": "Carbamazepina, gabapentina, cirugía descompresiva",
-        "solo_mujeres": False
-    },
     "Accidente Cerebrovascular (ACV)": {
         "sintomas": ["adormecimiento del labio", "debilidad en un lado del cuerpo", "dificultad para hablar", "visión borrosa", "dolor de cabeza", "mareos", "pérdida de equilibrio"],
         "factores_riesgo": ["hipertensión", "diabetes", "tabaquismo", "colesterol alto", "edad avanzada", "historia familiar"],
@@ -436,24 +184,6 @@ BASE_DATOS_ENFERMEDADES = {
         "urgencia": "Alta",
         "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "No automedicarse", "Mantener reposo", "LLAMAR AL 911"],
         "tratamiento": "Trombólisis, anticoagulantes, rehabilitación",
-        "solo_mujeres": False
-    },
-    "Accidente Cerebrovascular Isquémico": {
-        "sintomas": ["debilidad en un lado del cuerpo", "dificultad para hablar", "visión borrosa", "mareos", "pérdida de equilibrio", "dolor de cabeza"],
-        "factores_riesgo": ["hipertensión", "diabetes", "tabaquismo", "colesterol alto", "edad avanzada", "historia familiar"],
-        "especialidad": "Neurología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "No automedicarse", "Mantener reposo", "LLAMAR AL 911"],
-        "tratamiento": "Trombólisis, anticoagulantes, rehabilitación",
-        "solo_mujeres": False
-    },
-    "Accidente Cerebrovascular Hemorrágico": {
-        "sintomas": ["dolor de cabeza intenso", "náuseas", "vómitos", "debilidad en un lado del cuerpo", "dificultad para hablar", "visión borrosa", "pérdida de conciencia"],
-        "factores_riesgo": ["hipertensión", "aneurismas", "malformaciones vasculares", "edad avanzada", "historia familiar"],
-        "especialidad": "Neurología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "LLAMAR AL 911", "No automedicarse", "Mantener reposo absoluto"],
-        "tratamiento": "Cirugía, control de presión arterial, rehabilitación",
         "solo_mujeres": False
     },
     "Tic Nervioso": {
@@ -492,44 +222,8 @@ BASE_DATOS_ENFERMEDADES = {
         "tratamiento": "Donepezilo, memantina",
         "solo_mujeres": False
     },
-    "Esclerosis Múltiple": {
-        "sintomas": ["fatiga", "debilidad muscular", "dificultad para caminar", "visión borrosa", "hormigueo", "entumecimiento", "problemas de equilibrio"],
-        "factores_riesgo": ["historia familiar", "sexo femenino", "edad 20-40", "infecciones virales", "clima templado"],
-        "especialidad": "Neurología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Consulta con neurólogo", "Fisioterapia", "Terapia ocupacional", "Medicamentos inmunomoduladores"],
-        "tratamiento": "Interferón, glatiramer, corticosteroides",
-        "solo_mujeres": False
-    },
-    "Epilepsia": {
-        "sintomas": ["convulsiones", "pérdida de conciencia", "movimientos involuntarios", "mirada fija", "confusión", "miedo intenso", "alteraciones sensoriales"],
-        "factores_riesgo": ["historia familiar", "lesiones cerebrales", "infecciones del SNC", "tumores cerebrales", "accidentes cerebrovasculares"],
-        "especialidad": "Neurología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Medicamentos anticonvulsivantes", "Evitar factores desencadenantes", "Consulta con neurólogo"],
-        "tratamiento": "Anticonvulsivantes (carbamazepina, valproato, lamotrigina)",
-        "solo_mujeres": False
-    },
-    "Meningitis": {
-        "sintomas": ["fiebre alta", "dolor de cabeza intenso", "rigidez de cuello", "náuseas", "vómitos", "sensibilidad a la luz", "confusión"],
-        "factores_riesgo": ["infecciones virales", "bacterianas", "inmunosupresión", "edad avanzada", "contacto con infectados"],
-        "especialidad": "Neurología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "LLAMAR AL 911", "No automedicarse", "Aislamiento"],
-        "tratamiento": "Antibióticos, antivirales, antipiréticos, hospitalización",
-        "solo_mujeres": False
-    },
-    "Encefalitis": {
-        "sintomas": ["fiebre", "dolor de cabeza", "confusión", "convulsiones", "alteraciones del comportamiento", "dificultad para hablar", "debilidad muscular"],
-        "factores_riesgo": ["infecciones virales", "inmunosupresión", "picaduras de mosquitos", "edad avanzada"],
-        "especialidad": "Neurología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "Hospitalización", "Antivirales", "Reposo"],
-        "tratamiento": "Antivirales, corticosteroides, tratamiento sintomático",
-        "solo_mujeres": False
-    },
     
-    # === ENFERMEDADES GASTROINTESTINALES (15) ===
+    # === ENFERMEDADES GASTROINTESTINALES ===
     "Diarrea Aguda": {
         "sintomas": ["deposiciones líquidas", "dolor abdominal", "náuseas", "vómitos", "fiebre", "deshidratación", "pérdida de apetito"],
         "factores_riesgo": ["alimentos contaminados", "virus", "bacterias", "intolerancias alimentarias", "estrés", "medicamentos"],
@@ -537,15 +231,6 @@ BASE_DATOS_ENFERMEDADES = {
         "urgencia": "Media",
         "recomendaciones": ["Hidratación oral", "Dieta blanda", "Reposo", "Consulta si persiste más de 3 días"],
         "tratamiento": "Sales de rehidratación, probióticos, antidiarreicos",
-        "solo_mujeres": False
-    },
-    "Diarrea Crónica": {
-        "sintomas": ["deposiciones líquidas frecuentes", "dolor abdominal", "pérdida de peso", "fatiga", "deshidratación", "malnutrición"],
-        "factores_riesgo": ["enfermedad inflamatoria intestinal", "síndrome de intestino irritable", "intolerancias alimentarias", "infecciones crónicas"],
-        "especialidad": "Gastroenterología",
-        "urgencia": "Media",
-        "recomendaciones": ["Consulta con gastroenterólogo", "Dieta específica", "Suplementos nutricionales", "Hidratación"],
-        "tratamiento": "Tratamiento de la causa, probióticos, antidiarreicos",
         "solo_mujeres": False
     },
     "Gastroenteritis": {
@@ -566,15 +251,6 @@ BASE_DATOS_ENFERMEDADES = {
         "tratamiento": "Corticosteroides, inmunomoduladores, biológicos",
         "solo_mujeres": False
     },
-    "Colitis Ulcerosa": {
-        "sintomas": ["diarrea con sangre", "dolor abdominal", "urgencia defecatoria", "fatiga", "pérdida de peso", "fiebre", "anemia"],
-        "factores_riesgo": ["historia familiar", "edad 15-35", "origen judío", "tabaquismo", "factores ambientales"],
-        "especialidad": "Gastroenterología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Consulta con gastroenterólogo", "Dieta específica", "Medicamentos antiinflamatorios", "Control médico"],
-        "tratamiento": "Aminosalicilatos, corticosteroides, inmunosupresores",
-        "solo_mujeres": False
-    },
     "Gastritis": {
         "sintomas": ["dolor abdominal", "náuseas", "vómitos", "sensación de llenura", "pérdida de apetito", "ardor estomacal", "eructos"],
         "factores_riesgo": ["consumo de antiinflamatorios", "estrés", "alcohol", "tabaquismo", "infección por H. pylori"],
@@ -582,15 +258,6 @@ BASE_DATOS_ENFERMEDADES = {
         "urgencia": "Media",
         "recomendaciones": ["Evitar alimentos irritantes", "Comer porciones pequeñas", "Reducir estrés", "Consulta con gastroenterólogo"],
         "tratamiento": "Antiacidos, protectores gástricos, antibióticos si es por H. pylori",
-        "solo_mujeres": False
-    },
-    "Gastritis Crónica": {
-        "sintomas": ["dolor abdominal persistente", "náuseas", "pérdida de apetito", "pérdida de peso", "anemia", "fatiga"],
-        "factores_riesgo": ["infección por H. pylori", "consumo crónico de antiinflamatorios", "tabaquismo", "alcoholismo", "enfermedades autoinmunes"],
-        "especialidad": "Gastroenterología",
-        "urgencia": "Media",
-        "recomendaciones": ["Consulta con gastroenterólogo", "Dieta específica", "Medicamentos", "Seguimiento médico"],
-        "tratamiento": "Protectores gástricos, antibióticos, cambios en dieta",
         "solo_mujeres": False
     },
     "Úlcera Gástrica": {
@@ -602,80 +269,8 @@ BASE_DATOS_ENFERMEDADES = {
         "tratamiento": "Protectores gástricos, antibióticos, cambios en dieta",
         "solo_mujeres": False
     },
-    "Úlcera Duodenal": {
-        "sintomas": ["dolor abdominal que mejora con comida", "ardor", "náuseas", "pérdida de peso", "sangre en heces", "vómitos"],
-        "factores_riesgo": ["infección por H. pylori", "consumo de antiinflamatorios", "tabaquismo", "alcohol", "estrés"],
-        "especialidad": "Gastroenterología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Dieta específica", "Medicamentos", "No automedicarse"],
-        "tratamiento": "Antibióticos, protectores gástricos, antiácidos",
-        "solo_mujeres": False
-    },
-    "Síndrome de Intestino Irritable": {
-        "sintomas": ["dolor abdominal", "distensión", "diarrea", "estreñimiento", "mucosidad en heces", "fatiga", "ansiedad"],
-        "factores_riesgo": ["estrés", "ansiedad", "depresión", "historia familiar", "alimentos específicos"],
-        "especialidad": "Gastroenterología",
-        "urgencia": "Baja",
-        "recomendaciones": ["Dieta baja en FODMAP", "Manejo del estrés", "Ejercicio regular", "Consulta con gastroenterólogo"],
-        "tratamiento": "Antiespasmódicos, probióticos, cambios en dieta",
-        "solo_mujeres": False
-    },
-    "Reflujo Gastroesofágico (ERGE)": {
-        "sintomas": ["acidez", "regurgitación", "dolor en el pecho", "dificultad para tragar", "tos crónica", "ronquera", "sensación de nudo en garganta"],
-        "factores_riesgo": ["obesidad", "embarazo", "tabaquismo", "alcohol", "alimentos grasos", "comidas abundantes"],
-        "especialidad": "Gastroenterología",
-        "urgencia": "Media",
-        "recomendaciones": ["Evitar comidas abundantes", "Elevar cabecera de cama", "Reducir peso", "Consulta con gastroenterólogo"],
-        "tratamiento": "Antiacidos, inhibidores de bomba de protones, cambios en estilo de vida",
-        "solo_mujeres": False
-    },
-    "Hernia Hiatal": {
-        "sintomas": ["acidez", "regurgitación", "dificultad para tragar", "dolor en el pecho", "eructos", "sensación de llenura", "problemas respiratorios"],
-        "factores_riesgo": ["obesidad", "embarazo", "edad avanzada", "tabaquismo", "esfuerzos físicos"],
-        "especialidad": "Gastroenterología",
-        "urgencia": "Media",
-        "recomendaciones": ["Comidas pequeñas", "Evitar acostarse después de comer", "Reducir peso", "Consulta con gastroenterólogo"],
-        "tratamiento": "Antiacidos, inhibidores de bomba de protones, cirugía en casos graves",
-        "solo_mujeres": False
-    },
-    "Apendicitis": {
-        "sintomas": ["dolor abdominal en cuadrante inferior derecho", "náuseas", "vómitos", "fiebre", "pérdida de apetito", "distensión abdominal"],
-        "factores_riesgo": ["obstrucción fecal", "infecciones", "historia familiar", "edad 10-30"],
-        "especialidad": "Cirugía General",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "No comer ni beber", "No automedicarse", "Evaluación quirúrgica"],
-        "tratamiento": "Apendicectomía, antibióticos",
-        "solo_mujeres": False
-    },
-    "Pancreatitis Aguda": {
-        "sintomas": ["dolor abdominal intenso", "náuseas", "vómitos", "fiebre", "distensión abdominal", "ictericia", "taquicardia"],
-        "factores_riesgo": ["cálculos biliares", "alcoholismo", "hipertrigliceridemia", "medicamentos", "traumatismos"],
-        "especialidad": "Gastroenterología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "Hospitalización", "Ayuno", "No automedicarse"],
-        "tratamiento": "Líquidos intravenosos, analgésicos, nutrición parenteral",
-        "solo_mujeres": False
-    },
-    "Pancreatitis Crónica": {
-        "sintomas": ["dolor abdominal recurrente", "pérdida de peso", "diarrea", "esteatorrea", "náuseas", "vómitos", "diabetes"],
-        "factores_riesgo": ["alcoholismo crónico", "tabaquismo", "historia familiar", "hipercalcemia", "hiperlipidemia"],
-        "especialidad": "Gastroenterología",
-        "urgencia": "Media",
-        "recomendaciones": ["Evitar alcohol", "Dieta baja en grasas", "Suplementos de enzimas", "Consulta con gastroenterólogo"],
-        "tratamiento": "Analgésicos, enzimas pancreáticas, insulina",
-        "solo_mujeres": False
-    },
-    "Colecistitis": {
-        "sintomas": ["dolor abdominal en cuadrante superior derecho", "náuseas", "vómitos", "fiebre", "ictericia", "fatiga"],
-        "factores_riesgo": ["cálculos biliares", "obesidad", "embarazo", "edad avanzada", "sexo femenino"],
-        "especialidad": "Cirugía General",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "Dieta baja en grasas", "Antibióticos", "Evaluación quirúrgica"],
-        "tratamiento": "Colecistectomía, antibióticos",
-        "solo_mujeres": False
-    },
     
-    # === ENFERMEDADES MUSCULOESQUELÉTICAS (15) ===
+    # === ENFERMEDADES MUSCULOESQUELÉTICAS ===
     "Artritis Reumatoide": {
         "sintomas": ["dolor articular", "rigidez matutina", "inflamación", "fatiga", "fiebre", "pérdida de peso", "deformidad articular"],
         "factores_riesgo": ["historia familiar", "tabaquismo", "obesidad", "sexo femenino", "edad > 40"],
@@ -692,15 +287,6 @@ BASE_DATOS_ENFERMEDADES = {
         "urgencia": "Baja",
         "recomendaciones": ["Ejercicio de bajo impacto", "Pérdida de peso", "Fisioterapia", "Consulta con reumatólogo"],
         "tratamiento": "Analgésicos, antiinflamatorios, fisioterapia, cirugía en casos graves",
-        "solo_mujeres": False
-    },
-    "Artritis Psoriásica": {
-        "sintomas": ["dolor articular", "inflamación", "enrojecimiento", "lesiones cutáneas", "descamación", "fatiga", "rigidez matutina"],
-        "factores_riesgo": ["psoriasis", "historia familiar", "edad 30-50", "tabaquismo", "obesidad"],
-        "especialidad": "Reumatología",
-        "urgencia": "Media",
-        "recomendaciones": ["Consulta con reumatólogo", "Medicamentos antiinflamatorios", "Fisioterapia", "Tratamiento de psoriasis"],
-        "tratamiento": "AINE, metotrexato, biológicos",
         "solo_mujeres": False
     },
     "Cervicalgia (Dolor de Cuello)": {
@@ -730,98 +316,8 @@ BASE_DATOS_ENFERMEDADES = {
         "tratamiento": "Analgésicos, antiinflamatorios, fisioterapia, cirugía en casos graves",
         "solo_mujeres": False
     },
-    "Espondilitis Anquilosante": {
-        "sintomas": ["dolor lumbar crónico", "rigidez", "dificultad para moverse", "fatiga", "dolor en articulaciones", "problemas oculares"],
-        "factores_riesgo": ["historia familiar", "sexo masculino", "edad 20-40", "gen HLA-B27"],
-        "especialidad": "Reumatología",
-        "urgencia": "Media",
-        "recomendaciones": ["Fisioterapia", "Ejercicio regular", "Postura adecuada", "Consulta con reumatólogo"],
-        "tratamiento": "Antiinflamatorios, biológicos, fisioterapia",
-        "solo_mujeres": False
-    },
-    "Gota": {
-        "sintomas": ["dolor articular intenso", "inflamación", "enrojecimiento", "calor en la articulación", "fiebre", "limitación del movimiento"],
-        "factores_riesgo": ["alimentos ricos en purinas", "alcohol", "obesidad", "hipertensión", "diabetes", "historia familiar"],
-        "especialidad": "Reumatología",
-        "urgencia": "Media",
-        "recomendaciones": ["Dieta baja en purinas", "Hidratación", "Evitar alcohol", "Consulta con reumatólogo"],
-        "tratamiento": "Antiinflamatorios, colchicina, alopurinol",
-        "solo_mujeres": False
-    },
-    "Fibromialgia": {
-        "sintomas": ["dolor generalizado", "fatiga", "trastornos del sueño", "rigidez matutina", "dolor de cabeza", "problemas de memoria", "ansiedad"],
-        "factores_riesgo": ["estrés", "ansiedad", "depresión", "traumatismos", "historia familiar"],
-        "especialidad": "Reumatología",
-        "urgencia": "Baja",
-        "recomendaciones": ["Ejercicio suave", "Técnicas de relajación", "Terapia cognitivo-conductual", "Consulta con reumatólogo"],
-        "tratamiento": "Analgésicos, antidepresivos, pregabalina",
-        "solo_mujeres": False
-    },
-    "Bursitis": {
-        "sintomas": ["dolor en la articulación", "inflamación", "enrojecimiento", "calor local", "limitación del movimiento", "sensibilidad al tacto"],
-        "factores_riesgo": ["movimientos repetitivos", "posturas forzadas", "traumatismos", "infecciones", "artritis"],
-        "especialidad": "Traumatología",
-        "urgencia": "Media",
-        "recomendaciones": ["Reposo", "Hielo local", "Compresión", "Consulta con traumatólogo"],
-        "tratamiento": "Antiinflamatorios, corticosteroides, fisioterapia",
-        "solo_mujeres": False
-    },
-    "Tendinitis": {
-        "sintomas": ["dolor en el tendón", "inflamación", "sensibilidad", "limitación del movimiento", "crepitación", "debilidad"],
-        "factores_riesgo": ["movimientos repetitivos", "sobreuso", "mala postura", "edad avanzada", "actividades deportivas"],
-        "especialidad": "Traumatología",
-        "urgencia": "Media",
-        "recomendaciones": ["Reposo", "Hielo", "Elevación", "Consulta con traumatólogo"],
-        "tratamiento": "Antiinflamatorios, fisioterapia, corticosteroides",
-        "solo_mujeres": False
-    },
-    "Fractura Ósea": {
-        "sintomas": ["dolor intenso", "deformidad", "hinchazón", "imposibilidad de mover", "moretones", "sensibilidad al tacto"],
-        "factores_riesgo": ["traumatismos", "caídas", "osteoporosis", "actividades deportivas", "accidentes"],
-        "especialidad": "Traumatología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "Inmovilización", "No mover el área", "Aplicar hielo"],
-        "tratamiento": "Inmovilización, cirugía, rehabilitación",
-        "solo_mujeres": False
-    },
-    "Osteoporosis": {
-        "sintomas": ["dolor de espalda", "pérdida de altura", "postura encorvada", "fracturas frecuentes", "dolor óseo"],
-        "factores_riesgo": ["edad avanzada", "sexo femenino", "menopausia", "tabaquismo", "alcoholismo", "baja ingesta de calcio"],
-        "especialidad": "Reumatología",
-        "urgencia": "Media",
-        "recomendaciones": ["Suplementos de calcio y vitamina D", "Ejercicio de carga", "Dieta rica en calcio", "Consulta con reumatólogo"],
-        "tratamiento": "Bisfosfonatos, terapia hormonal, calcitonina",
-        "solo_mujeres": False
-    },
-    "Escoliosis": {
-        "sintomas": ["curvatura de la columna", "dolor de espalda", "hombros desiguales", "cadera prominente", "dificultad para respirar", "fatiga"],
-        "factores_riesgo": ["historia familiar", "sexo femenino", "edad adolescente", "enfermedades neuromusculares"],
-        "especialidad": "Traumatología",
-        "urgencia": "Media",
-        "recomendaciones": ["Fisioterapia", "Ejercicios de fortalecimiento", "Consulta con traumatólogo", "Seguimiento regular"],
-        "tratamiento": "Fisioterapia, corsé, cirugía en casos graves",
-        "solo_mujeres": False
-    },
-    "Síndrome del Túnel Carpiano": {
-        "sintomas": ["hormigueo en mano", "entumecimiento", "dolor en muñeca", "debilidad en mano", "dificultad para agarrar objetos", "dolor nocturno"],
-        "factores_riesgo": ["movimientos repetitivos", "embarazo", "diabetes", "obesidad", "hipotiroidismo"],
-        "especialidad": "Traumatología",
-        "urgencia": "Media",
-        "recomendaciones": ["Reposo", "Férula nocturna", "Ejercicios de estiramiento", "Consulta con traumatólogo"],
-        "tratamiento": "Antiinflamatorios, corticosteroides, cirugía",
-        "solo_mujeres": False
-    },
-    "Fascitis Plantar": {
-        "sintomas": ["dolor en el talón", "dolor al caminar", "rigidez matutina", "sensibilidad en la planta del pie", "dolor al estar de pie"],
-        "factores_riesgo": ["sobrepeso", "uso de calzado inadecuado", "actividades deportivas", "trabajo de pie", "pies planos"],
-        "especialidad": "Traumatología",
-        "urgencia": "Media",
-        "recomendaciones": ["Reposo", "Hielo", "Calzado adecuado", "Consulta con traumatólogo"],
-        "tratamiento": "Fisioterapia, antiinflamatorios, plantillas",
-        "solo_mujeres": False
-    },
     
-    # === INFECCIONES (15) ===
+    # === INFECCIONES ===
     "Infección Urinaria": {
         "sintomas": ["dolor al orinar", "micción frecuente", "orina turbia", "olor fuerte en orina", "dolor pélvico", "fiebre", "escalofríos"],
         "factores_riesgo": ["falta de higiene", "relaciones sexuales", "embarazo", "diabetes", "uso de anticonceptivos"],
@@ -849,105 +345,66 @@ BASE_DATOS_ENFERMEDADES = {
         "tratamiento": "Antibióticos, antipiréticos, hidratación",
         "solo_mujeres": False
     },
-    "Gonorrea": {
-        "sintomas": ["secreción uretral", "dolor al orinar", "dolor testicular", "secreción vaginal", "dolor pélvico", "fiebre", "sangrado entre periodos"],
-        "factores_riesgo": ["relaciones sexuales sin protección", "múltiples parejas", "contacto sexual", "bajo nivel socioeconómico"],
-        "especialidad": "Infectología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Tratamiento antibiótico", "Aislamiento", "Pruebas de pareja"],
-        "tratamiento": "Antibióticos (ceftriaxona, azitromicina)",
-        "solo_mujeres": False
-    },
-    "Sífilis": {
-        "sintomas": ["úlcera genital", "erupción cutánea", "fiebre", "fatiga", "dolor de cabeza", "pérdida de peso", "caída de cabello"],
-        "factores_riesgo": ["relaciones sexuales sin protección", "múltiples parejas", "contacto sexual", "historia de enfermedades de transmisión sexual"],
-        "especialidad": "Infectología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Tratamiento antibiótico", "Pruebas de pareja", "Seguimiento médico"],
-        "tratamiento": "Penicilina, antibióticos",
-        "solo_mujeres": False
-    },
-    "VIH/SIDA": {
-        "sintomas": ["fiebre", "fatiga", "pérdida de peso", "diarrea", "infecciones recurrentes", "sudoración nocturna", "ganglios inflamados"],
-        "factores_riesgo": ["relaciones sexuales sin protección", "compartir agujas", "transfusiones", "transmisión perinatal"],
-        "especialidad": "Infectología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Tratamiento antirretroviral", "Seguimiento médico", "Prevención"],
-        "tratamiento": "Antirretrovirales, manejo de síntomas",
-        "solo_mujeres": False
-    },
-    "Toxoplasmosis": {
-        "sintomas": ["fiebre", "fatiga", "dolor de cabeza", "dolor muscular", "ganglios inflamados", "visión borrosa", "confusión"],
-        "factores_riesgo": ["contacto con gatos", "carne cruda", "inmunosupresión", "embarazo", "trasplantes"],
-        "especialidad": "Infectología",
+    
+    # === ENFERMEDADES METABÓLICAS Y ENDOCRINAS ===
+    "Diabetes Tipo 2": {
+        "sintomas": ["sed excesiva", "micción frecuente", "fatiga", "visión borrosa", "hambre extrema", "pérdida de peso", "infecciones frecuentes"],
+        "factores_riesgo": ["sobrepeso", "obesidad", "hipertensión", "historia familiar", "sedentarismo", "edad > 45"],
+        "especialidad": "Endocrinología",
         "urgencia": "Media",
-        "recomendaciones": ["Evitar contacto con gatos", "Cocinar bien la carne", "Higiene", "Consulta con médico"],
-        "tratamiento": "Antibióticos, antiparasitarios",
+        "recomendaciones": ["Control de glucosa", "Dieta balanceada", "Ejercicio regular", "Consulta con endocrinólogo"],
+        "tratamiento": "Metformina, insulina, cambios en estilo de vida",
         "solo_mujeres": False
     },
-    "Leishmaniasis": {
-        "sintomas": ["úlceras cutáneas", "fiebre", "fatiga", "pérdida de peso", "bazo agrandado", "hígado agrandado", "anemia"],
-        "factores_riesgo": ["picaduras de insectos", "vida en áreas tropicales", "inmunosupresión", "desnutrición"],
-        "especialidad": "Infectología",
+    "Hipotiroidismo": {
+        "sintomas": ["fatiga", "aumento de peso", "sensibilidad al frío", "piel seca", "caída de cabello", "depresión", "estreñimiento"],
+        "factores_riesgo": ["historia familiar", "mujeres > 40", "enfermedad autoinmune", "embarazo", "radiación"],
+        "especialidad": "Endocrinología",
+        "urgencia": "Media",
+        "recomendaciones": ["Control de tiroides", "Dieta balanceada", "Ejercicio regular", "Consulta con endocrinólogo"],
+        "tratamiento": "Levotiroxina, cambios en estilo de vida",
+        "solo_mujeres": False
+    },
+    "Hipertiroidismo": {
+        "sintomas": ["pérdida de peso", "palpitaciones", "ansiedad", "intolerancia al calor", "sudoración", "fatiga", "temblores"],
+        "factores_riesgo": ["historia familiar", "mujeres", "enfermedad autoinmune", "embarazo", "estrés"],
+        "especialidad": "Endocrinología",
+        "urgencia": "Media",
+        "recomendaciones": ["Control de tiroides", "Dieta balanceada", "Técnicas de relajación", "Consulta con endocrinólogo"],
+        "tratamiento": "Metimazol, yodo radioactivo, cirugía",
+        "solo_mujeres": False
+    },
+    
+    # === ENFERMEDADES AUTOINMUNES ===
+    "Lupus Eritematoso Sistémico": {
+        "sintomas": ["fatiga", "dolor articular", "erupción en la cara", "fiebre", "caída de cabello", "úlceras bucales", "dolor en el pecho"],
+        "factores_riesgo": ["sexo femenino", "edad 15-45", "historia familiar", "exposición solar", "infecciones"],
+        "especialidad": "Reumatología",
         "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Tratamiento antiparasitario", "Reposo", "Prevención de picaduras"],
-        "tratamiento": "Antimoniales, anfotericina B",
+        "recomendaciones": ["Protección solar", "Reposo", "Medicamentos antiinflamatorios", "Consulta con reumatólogo"],
+        "tratamiento": "Corticosteroides, antipalúdicos, inmunosupresores",
         "solo_mujeres": False
     },
-    "Malaria": {
-        "sintomas": ["fiebre", "escalofríos", "sudoración", "dolor de cabeza", "dolor muscular", "fatiga", "vómitos"],
-        "factores_riesgo": ["picaduras de mosquitos", "viajes a zonas endémicas", "inmunosupresión"],
-        "especialidad": "Infectología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "Tratamiento antipalúdico", "Reposo", "Prevención de picaduras"],
-        "tratamiento": "Antipalúdicos (cloroquina, artemisinina)",
+    "Anemia": {
+        "sintomas": ["fatiga", "debilidad", "palidez", "mareos", "dificultad para respirar", "palpitaciones", "manos y pies fríos"],
+        "factores_riesgo": ["deficiencia de hierro", "dieta pobre", "sangrado menstrual", "embarazo", "enfermedades crónicas"],
+        "especialidad": "Hematología",
+        "urgencia": "Media",
+        "recomendaciones": ["Dieta rica en hierro", "Suplementos", "Descanso", "Consulta con hematólogo"],
+        "tratamiento": "Suplementos de hierro, vitamina B12, ácido fólico",
         "solo_mujeres": False
     },
-    "Fiebre Amarilla": {
-        "sintomas": ["fiebre", "dolor de cabeza", "dolor muscular", "náuseas", "vómitos", "ictericia", "sangrado"],
-        "factores_riesgo": ["picaduras de mosquitos", "viajes a zonas endémicas", "no vacunado"],
-        "especialidad": "Infectología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "Vacunación", "Reposo", "Prevención de picaduras"],
-        "tratamiento": "Sintomático, hidratación, soporte vital",
+    "Anemia Perniciosa": {
+        "sintomas": ["fatiga", "debilidad", "palidez", "mareos", "hormigueo", "dificultad para caminar", "depresión", "confusión"],
+        "factores_riesgo": ["deficiencia de B12", "gastritis atrófica", "historia familiar", "edad avanzada", "cirugía gástrica"],
+        "especialidad": "Hematología",
+        "urgencia": "Media",
+        "recomendaciones": ["Suplementos de B12", "Dieta balanceada", "Descanso", "Consulta con hematólogo"],
+        "tratamiento": "Inyecciones de B12, suplementos orales",
         "solo_mujeres": False
     },
-    "Zika": {
-        "sintomas": ["fiebre", "erupción cutánea", "dolor articular", "dolor de cabeza", "dolor muscular", "conjuntivitis", "fatiga"],
-        "factores_riesgo": ["picaduras de mosquitos", "viajes a zonas endémicas", "embarazo"],
-        "especialidad": "Infectología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Reposo", "Hidratación", "Prevención de picaduras"],
-        "tratamiento": "Sintomático, hidratación, prevención",
-        "solo_mujeres": False
-    },
-    "Chikungunya": {
-        "sintomas": ["fiebre", "dolor articular intenso", "dolor de cabeza", "dolor muscular", "erupción cutánea", "fatiga", "náuseas"],
-        "factores_riesgo": ["picaduras de mosquitos", "viajes a zonas endémicas", "inmunosupresión"],
-        "especialidad": "Infectología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Reposo", "Hidratación", "Analgésicos"],
-        "tratamiento": "Analgésicos, antiinflamatorios, hidratación",
-        "solo_mujeres": False
-    },
-    "Tétanos": {
-        "sintomas": ["rigidez muscular", "espasmos", "dificultad para tragar", "fiebre", "sudoración", "taquicardia", "hipertensión"],
-        "factores_riesgo": ["heridas contaminadas", "falta de vacunación", "mordeduras", "quemaduras"],
-        "especialidad": "Infectología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "Antitoxina", "Vacunación", "Cuidado de heridas"],
-        "tratamiento": "Antitoxina, antibióticos, soporte vital",
-        "solo_mujeres": False
-    },
-    "Rabia": {
-        "sintomas": ["fiebre", "dolor de cabeza", "hidrofobia", "ansiedad", "agitación", "alucinaciones", "parálisis"],
-        "factores_riesgo": ["mordeduras de animales", "contacto con animales infectados", "viajes a zonas endémicas"],
-        "especialidad": "Infectología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "Vacunación", "Inmunoglobulina", "Cuidado de heridas"],
-        "tratamiento": "Vacunación, inmunoglobulina, soporte vital",
-        "solo_mujeres": False
-    },
+    
+    # === ENFERMEDADES INFECCIOSAS ===
     "Fiebre Tifoidea": {
         "sintomas": ["fiebre alta", "dolor de cabeza", "dolor abdominal", "estreñimiento", "diarrea", "erupción cutánea", "fatiga"],
         "factores_riesgo": ["consumo de agua contaminada", "falta de higiene", "viajes a zonas endémicas", "contacto con infectados"],
@@ -966,13 +423,22 @@ BASE_DATOS_ENFERMEDADES = {
         "tratamiento": "Antipiréticos, hidratación, vigilancia médica",
         "solo_mujeres": False
     },
-    "Dengue Hemorrágico": {
-        "sintomas": ["fiebre", "sangrado", "petequias", "hematomas", "dolor abdominal", "vómitos", "hipotensión"],
-        "factores_riesgo": ["dengue previo", "inmunosupresión", "edad avanzada", "enfermedades crónicas"],
-        "especialidad": "Infectología",
+    "Hepatitis B": {
+        "sintomas": ["fatiga", "dolor abdominal", "orina oscura", "ictericia", "náuseas", "vómitos", "fiebre"],
+        "factores_riesgo": ["contacto sexual sin protección", "compartir agujas", "transfusiones", "transmisión perinatal"],
+        "especialidad": "Gastroenterología",
         "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "Hospitalización", "Transfusiones", "Vigilancia intensiva"],
-        "tratamiento": "Transfusiones, hidratación, soporte vital",
+        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Reposo", "Dieta ligera", "Evitar alcohol"],
+        "tratamiento": "Antivirales, inmunomoduladores, seguimiento médico",
+        "solo_mujeres": False
+    },
+    "Gripe (Influenza)": {
+        "sintomas": ["fiebre alta", "tos", "dolor de garganta", "dolor muscular", "dolor de cabeza", "fatiga", "escalofríos"],
+        "factores_riesgo": ["contacto con personas enfermas", "bajas defensas", "cambios de temperatura"],
+        "especialidad": "Medicina General",
+        "urgencia": "Media",
+        "recomendaciones": ["Reposo", "Aumentar líquidos", "Antipiréticos", "Consulta si empeora"],
+        "tratamiento": "Antivirales, antipiréticos, descanso",
         "solo_mujeres": False
     },
     "Varicela": {
@@ -1002,156 +468,17 @@ BASE_DATOS_ENFERMEDADES = {
         "tratamiento": "Analgésicos, antipiréticos, hidratación",
         "solo_mujeres": False
     },
-    "Rubéola": {
-        "sintomas": ["fiebre", "erupción", "dolor articular", "inflamación de ganglios", "dolor de cabeza", "fatiga", "conjuntivitis"],
-        "factores_riesgo": ["no vacunado", "contacto con infectados", "embarazo"],
+    "COVID-19": {
+        "sintomas": ["fiebre", "tos", "dificultad para respirar", "fatiga", "dolor de cabeza", "pérdida de olfato", "pérdida de gusto", "dolor de garganta"],
+        "factores_riesgo": ["edad avanzada", "enfermedades crónicas", "obesidad", "inmunosupresión", "contacto con infectados"],
         "especialidad": "Infectología",
         "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Aislamiento", "Reposo", "Hidratación"],
-        "tratamiento": "Sintomático, prevención en embarazadas",
+        "recomendaciones": ["AISLAMIENTO INMEDIATO", "ACUDIR AL MÉDICO URGENTEMENTE", "Hidratación", "Monitoreo de oxígeno"],
+        "tratamiento": "Antivirales, antipiréticos, oxigenoterapia, vacunación",
         "solo_mujeres": False
     },
     
-    # === ENFERMEDADES METABÓLICAS Y ENDOCRINAS (10) ===
-    "Diabetes Tipo 1": {
-        "sintomas": ["sed excesiva", "micción frecuente", "fatiga", "visión borrosa", "hambre extrema", "pérdida de peso", "infecciones frecuentes"],
-        "factores_riesgo": ["historia familiar", "enfermedades autoinmunes", "infecciones virales", "edad < 30"],
-        "especialidad": "Endocrinología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Control de glucosa", "Insulina", "Dieta balanceada", "Consulta con endocrinólogo"],
-        "tratamiento": "Insulina, monitoreo de glucosa",
-        "solo_mujeres": False
-    },
-    "Diabetes Tipo 2": {
-        "sintomas": ["sed excesiva", "micción frecuente", "fatiga", "visión borrosa", "hambre extrema", "pérdida de peso", "infecciones frecuentes"],
-        "factores_riesgo": ["sobrepeso", "obesidad", "hipertensión", "historia familiar", "sedentarismo", "edad > 45"],
-        "especialidad": "Endocrinología",
-        "urgencia": "Media",
-        "recomendaciones": ["Control de glucosa", "Dieta balanceada", "Ejercicio regular", "Consulta con endocrinólogo"],
-        "tratamiento": "Metformina, insulina, cambios en estilo de vida",
-        "solo_mujeres": False
-    },
-    "Diabetes Gestacional": {
-        "sintomas": ["sed excesiva", "micción frecuente", "fatiga", "visión borrosa", "infecciones frecuentes"],
-        "factores_riesgo": ["embarazo", "sobrepeso", "historia familiar", "edad > 35", "diabetes gestacional previa"],
-        "especialidad": "Endocrinología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Control de glucosa", "Dieta balanceada", "Ejercicio regular", "Consulta con endocrinólogo"],
-        "tratamiento": "Dieta, ejercicio, insulina si es necesario",
-        "solo_mujeres": False
-    },
-    "Hipotiroidismo": {
-        "sintomas": ["fatiga", "aumento de peso", "sensibilidad al frío", "piel seca", "caída de cabello", "depresión", "estreñimiento"],
-        "factores_riesgo": ["historia familiar", "mujeres > 40", "enfermedad autoinmune", "embarazo", "radiación"],
-        "especialidad": "Endocrinología",
-        "urgencia": "Media",
-        "recomendaciones": ["Control de tiroides", "Dieta balanceada", "Ejercicio regular", "Consulta con endocrinólogo"],
-        "tratamiento": "Levotiroxina, cambios en estilo de vida",
-        "solo_mujeres": False
-    },
-    "Hipertiroidismo": {
-        "sintomas": ["pérdida de peso", "palpitaciones", "ansiedad", "intolerancia al calor", "sudoración", "fatiga", "temblores"],
-        "factores_riesgo": ["historia familiar", "mujeres", "enfermedad autoinmune", "embarazo", "estrés"],
-        "especialidad": "Endocrinología",
-        "urgencia": "Media",
-        "recomendaciones": ["Control de tiroides", "Dieta balanceada", "Técnicas de relajación", "Consulta con endocrinólogo"],
-        "tratamiento": "Metimazol, yodo radioactivo, cirugía",
-        "solo_mujeres": False
-    },
-    "Enfermedad de Addison": {
-        "sintomas": ["fatiga", "pérdida de peso", "hiperpigmentación", "hipotensión", "hipoglucemia", "náuseas", "vómitos", "dolor abdominal"],
-        "factores_riesgo": ["enfermedades autoinmunes", "tuberculosis", "infecciones", "hemorragia adrenal", "medicamentos"],
-        "especialidad": "Endocrinología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Suplementos hormonales", "Dieta balanceada", "Consulta con endocrinólogo"],
-        "tratamiento": "Corticosteroides, hidratación",
-        "solo_mujeres": False
-    },
-    "Síndrome de Cushing": {
-        "sintomas": ["aumento de peso", "cara redonda", "obesidad central", "estrías", "hipertensión", "debilidad muscular", "diabetes"],
-        "factores_riesgo": ["uso crónico de corticosteroides", "tumores hipofisarios", "tumores suprarrenales", "sexo femenino"],
-        "especialidad": "Endocrinología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Consulta con endocrinólogo", "Reducción de corticosteroides", "Cirugía", "Tratamiento sintomático"],
-        "tratamiento": "Cirugía, radioterapia, medicamentos",
-        "solo_mujeres": False
-    },
-    "Hiperlipidemia": {
-        "sintomas": ["asintomático", "xantomas", "fatiga", "dolor abdominal", "mareos", "visión borrosa"],
-        "factores_riesgo": ["dieta alta en grasas", "sedentarismo", "obesidad", "historia familiar", "diabetes", "hipotiroidismo"],
-        "especialidad": "Endocrinología",
-        "urgencia": "Media",
-        "recomendaciones": ["Dieta saludable", "Ejercicio regular", "Medicamentos", "Consulta con endocrinólogo"],
-        "tratamiento": "Estatinas, fibratos, cambios en estilo de vida",
-        "solo_mujeres": False
-    },
-    "Síndrome Metabólico": {
-        "sintomas": ["obesidad abdominal", "hipertensión", "hiperglucemia", "hipertrigliceridemia", "colesterol HDL bajo", "fatiga"],
-        "factores_riesgo": ["sedentarismo", "dieta alta en calorías", "obesidad", "historia familiar", "edad avanzada"],
-        "especialidad": "Endocrinología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Pérdida de peso", "Ejercicio regular", "Dieta saludable", "Consulta con endocrinólogo"],
-        "tratamiento": "Control de peso, medicamentos para diabetes e hipertensión",
-        "solo_mujeres": False
-    },
-    "Obesidad": {
-        "sintomas": ["índice de masa corporal > 30", "fatiga", "dificultad para respirar", "dolor articular", "sudoración", "problemas de autoestima"],
-        "factores_riesgo": ["dieta alta en calorías", "sedentarismo", "historia familiar", "trastornos hormonales", "medicamentos"],
-        "especialidad": "Endocrinología",
-        "urgencia": "Media",
-        "recomendaciones": ["Dieta balanceada", "Ejercicio regular", "Cambios en estilo de vida", "Consulta con endocrinólogo"],
-        "tratamiento": "Dieta, ejercicio, medicamentos, cirugía bariátrica",
-        "solo_mujeres": False
-    },
-    
-    # === ENFERMEDADES AUTOINMUNES (5) ===
-    "Lupus Eritematoso Sistémico": {
-        "sintomas": ["fatiga", "dolor articular", "erupción en la cara", "fiebre", "caída de cabello", "úlceras bucales", "dolor en el pecho"],
-        "factores_riesgo": ["sexo femenino", "edad 15-45", "historia familiar", "exposición solar", "infecciones"],
-        "especialidad": "Reumatología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Protección solar", "Reposo", "Medicamentos antiinflamatorios", "Consulta con reumatólogo"],
-        "tratamiento": "Corticosteroides, antipalúdicos, inmunosupresores",
-        "solo_mujeres": False
-    },
-    "Anemia": {
-        "sintomas": ["fatiga", "debilidad", "palidez", "mareos", "dificultad para respirar", "palpitaciones", "manos y pies fríos"],
-        "factores_riesgo": ["deficiencia de hierro", "dieta pobre", "sangrado menstrual", "embarazo", "enfermedades crónicas"],
-        "especialidad": "Hematología",
-        "urgencia": "Media",
-        "recomendaciones": ["Dieta rica en hierro", "Suplementos", "Descanso", "Consulta con hematólogo"],
-        "tratamiento": "Suplementos de hierro, vitamina B12, ácido fólico",
-        "solo_mujeres": False
-    },
-    "Anemia Perniciosa": {
-        "sintomas": ["fatiga", "debilidad", "palidez", "mareos", "hormigueo", "dificultad para caminar", "depresión", "confusión"],
-        "factores_riesgo": ["deficiencia de B12", "gastritis atrófica", "historia familiar", "edad avanzada", "cirugía gástrica"],
-        "especialidad": "Hematología",
-        "urgencia": "Media",
-        "recomendaciones": ["Suplementos de B12", "Dieta balanceada", "Descanso", "Consulta con hematólogo"],
-        "tratamiento": "Inyecciones de B12, suplementos orales",
-        "solo_mujeres": False
-    },
-    "Anemia Hemolítica": {
-        "sintomas": ["fatiga", "debilidad", "palidez", "ictericia", "orina oscura", "palpitaciones", "dificultad para respirar"],
-        "factores_riesgo": ["enfermedades autoinmunes", "infecciones", "medicamentos", "transfusiones", "historia familiar"],
-        "especialidad": "Hematología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Tratamiento de la causa", "Suplementos", "Consulta con hematólogo"],
-        "tratamiento": "Corticosteroides, inmunosupresores, esplenectomía",
-        "solo_mujeres": False
-    },
-    "Anemia Falciforme": {
-        "sintomas": ["fatiga", "dolor", "infecciones frecuentes", "ictericia", "retraso en crecimiento", "dificultad para respirar", "dolor óseo"],
-        "factores_riesgo": ["historia familiar", "origen africano", "origen mediterráneo", "origen indio"],
-        "especialidad": "Hematología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Hidratación", "Suplementos", "Consulta con hematólogo"],
-        "tratamiento": "Analgésicos, hidroxiurea, transfusiones",
-        "solo_mujeres": False
-    },
-    
-    # === ENFERMEDADES DERMATOLÓGICAS (5) ===
+    # === ENFERMEDADES DERMATOLÓGICAS ===
     "Dermatitis Atópica": {
         "sintomas": ["picazón", "enrojecimiento", "piel seca", "descamación", "lesiones cutáneas", "inflamación", "sensibilidad"],
         "factores_riesgo": ["historia familiar", "alergias", "asmática", "estrés", "cambios de temperatura"],
@@ -1170,35 +497,8 @@ BASE_DATOS_ENFERMEDADES = {
         "tratamiento": "Corticosteroides tópicos, fototerapia, medicamentos sistémicos",
         "solo_mujeres": False
     },
-    "Acné": {
-        "sintomas": ["comedones", "pústulas", "nódulos", "quistes", "enrojecimiento", "cicatrices", "dolor"],
-        "factores_riesgo": ["cambios hormonales", "estrés", "dieta alta en azúcares", "cosméticos", "historia familiar"],
-        "especialidad": "Dermatología",
-        "urgencia": "Baja",
-        "recomendaciones": ["Limpieza facial", "Productos no comedogénicos", "Evitar manipular", "Consulta con dermatólogo"],
-        "tratamiento": "Peróxido de benzoilo, retinoides, antibióticos",
-        "solo_mujeres": False
-    },
-    "Rosácea": {
-        "sintomas": ["enrojecimiento facial", "pústulas", "vasos sanguíneos visibles", "sensación de ardor", "sequedad", "irritación"],
-        "factores_riesgo": ["exposición solar", "estrés", "alcohol", "alimentos picantes", "cambios climáticos"],
-        "especialidad": "Dermatología",
-        "urgencia": "Media",
-        "recomendaciones": ["Protección solar", "Evitar factores desencadenantes", "Limpieza suave", "Consulta con dermatólogo"],
-        "tratamiento": "Metronidazol, ivermectina, ácido azelaico",
-        "solo_mujeres": False
-    },
-    "Melanoma": {
-        "sintomas": ["lesión cutánea", "cambio en lunar", "asimetría", "bordes irregulares", "color variado", "diámetro > 6mm", "sangrado"],
-        "factores_riesgo": ["exposición solar", "historia familiar", "piel clara", "lunares atípicos", "edad avanzada"],
-        "especialidad": "Dermatología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Protección solar", "Autoexamen", "Consulta con dermatólogo"],
-        "tratamiento": "Cirugía, quimioterapia, inmunoterapia",
-        "solo_mujeres": False
-    },
     
-    # === ENFERMEDADES OFTALMOLÓGICAS (5) ===
+    # === ENFERMEDADES OFTALMOLÓGICAS ===
     "Conjuntivitis": {
         "sintomas": ["enrojecimiento ocular", "picazón", "lagrimeo", "secreción", "sensibilidad a la luz", "visión borrosa"],
         "factores_riesgo": ["contacto con infectados", "alergias", "bajas defensas", "uso de lentes de contacto"],
@@ -1208,44 +508,8 @@ BASE_DATOS_ENFERMEDADES = {
         "tratamiento": "Gotas antibióticas, antihistamínicas, compresas frías",
         "solo_mujeres": False
     },
-    "Glaucoma": {
-        "sintomas": ["visión borrosa", "dolor ocular", "náuseas", "vómitos", "halos alrededor de luces", "pérdida de visión periférica"],
-        "factores_riesgo": ["edad avanzada", "historia familiar", "hipertensión", "diabetes", "miopía"],
-        "especialidad": "Oftalmología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Examen ocular regular", "Medicamentos", "Consulta con oftalmólogo"],
-        "tratamiento": "Gotas hipotensoras, láser, cirugía",
-        "solo_mujeres": False
-    },
-    "Cataratas": {
-        "sintomas": ["visión borrosa", "visión nublada", "sensibilidad a la luz", "visión doble", "dificultad para ver de noche", "colores desvanecidos"],
-        "factores_riesgo": ["edad avanzada", "diabetes", "tabaquismo", "exposición solar", "traumatismos oculares"],
-        "especialidad": "Oftalmología",
-        "urgencia": "Media",
-        "recomendaciones": ["Examen ocular regular", "Protección solar", "Dieta rica en antioxidantes", "Consulta con oftalmólogo"],
-        "tratamiento": "Cirugía de catarata, lentes intraoculares",
-        "solo_mujeres": False
-    },
-    "Degeneración Macular": {
-        "sintomas": ["visión central borrosa", "pérdida de visión central", "dificultad para leer", "visión distorsionada", "manchas oscuras"],
-        "factores_riesgo": ["edad avanzada", "historia familiar", "tabaquismo", "hipertensión", "obesidad"],
-        "especialidad": "Oftalmología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Suplementos vitamínicos", "Dieta saludable", "Consulta con oftalmólogo"],
-        "tratamiento": "Inyecciones intraoculares, fototerapia",
-        "solo_mujeres": False
-    },
-    "Retinopatía Diabética": {
-        "sintomas": ["visión borrosa", "manchas flotantes", "dificultad para ver de noche", "pérdida de visión", "visión distorsionada"],
-        "factores_riesgo": ["diabetes", "control glucémico deficiente", "hipertensión", "embarazo", "duración de diabetes"],
-        "especialidad": "Oftalmología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Control de glucosa", "Examen ocular regular", "Consulta con oftalmólogo"],
-        "tratamiento": "Láser, inyecciones, control metabólico",
-        "solo_mujeres": False
-    },
     
-    # === ENFERMEDADES GINECOLÓGICAS (SOLO MUJERES - 5) ===
+    # === ENFERMEDADES GINECOLÓGICAS (SOLO MUJERES) ===
     "Infección Vaginal": {
         "sintomas": ["picazón", "secreción anormal", "olor", "dolor", "ardor", "enrojecimiento", "inflamación"],
         "factores_riesgo": ["antibióticos", "diabetes", "embarazo", "anticonceptivos", "relaciones sexuales"],
@@ -1272,71 +536,6 @@ BASE_DATOS_ENFERMEDADES = {
         "recomendaciones": ["Higiene adecuada", "Ropa interior de algodón", "Evitar azúcares", "Consulta con ginecólogo"],
         "tratamiento": "Antifúngicos tópicos u orales",
         "solo_mujeres": True
-    },
-    "Endometriosis": {
-        "sintomas": ["dolor pélvico", "dolor menstrual intenso", "dolor al orinar", "dolor al defecar", "dolor durante relaciones", "infertilidad"],
-        "factores_riesgo": ["historia familiar", "ciclos menstruales cortos", "menarquia temprana", "nuliparidad", "edad 25-40"],
-        "especialidad": "Ginecología",
-        "urgencia": "Alta",
-        "recomendaciones": ["Consulta con ginecólogo", "Tratamiento hormonal", "Cirugía", "Manejo del dolor"],
-        "tratamiento": "Anticonceptivos, agonistas GnRH, cirugía",
-        "solo_mujeres": True
-    },
-    "Síndrome de Ovario Poliquístico": {
-        "sintomas": ["ciclos menstruales irregulares", "hirsutismo", "acné", "aumento de peso", "infertilidad", "insulinorresistencia"],
-        "factores_riesgo": ["historia familiar", "obesidad", "sedentarismo", "diabetes", "edad 15-30"],
-        "especialidad": "Ginecología",
-        "urgencia": "Media",
-        "recomendaciones": ["Consulta con ginecólogo", "Pérdida de peso", "Tratamiento hormonal", "Dieta balanceada"],
-        "tratamiento": "Anticonceptivos, metformina, cambios en estilo de vida",
-        "solo_mujeres": True
-    },
-    
-    # === ENFERMEDADES RENALES (5) ===
-    "Insuficiencia Renal Aguda": {
-        "sintomas": ["disminución de la orina", "fatiga", "náuseas", "vómitos", "edema", "confusión", "dificultad para respirar"],
-        "factores_riesgo": ["deshidratación", "infecciones", "medicamentos", "traumatismos", "cirugía"],
-        "especialidad": "Nefrología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR A URGENCIAS INMEDIATAMENTE", "Hidratación", "Medicamentos", "Consulta con nefrólogo"],
-        "tratamiento": "Hidratación, diuréticos, diálisis",
-        "solo_mujeres": False
-    },
-    "Insuficiencia Renal Crónica": {
-        "sintomas": ["fatiga", "pérdida de apetito", "náuseas", "vómitos", "edema", "hipertensión", "anemia", "prurito"],
-        "factores_riesgo": ["diabetes", "hipertensión", "glomerulonefritis", "enfermedad renal poliquística", "edad avanzada"],
-        "especialidad": "Nefrología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Control de factores de riesgo", "Dieta baja en proteínas", "Consulta con nefrólogo"],
-        "tratamiento": "Control de presión arterial, diálisis, trasplante",
-        "solo_mujeres": False
-    },
-    "Glomerulonefritis": {
-        "sintomas": ["hematuria", "proteinuria", "edema", "hipertensión", "fatiga", "disminución de la orina"],
-        "factores_riesgo": ["infecciones", "enfermedades autoinmunes", "medicamentos", "historia familiar"],
-        "especialidad": "Nefrología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Control de presión arterial", "Inmunosupresores", "Consulta con nefrólogo"],
-        "tratamiento": "Corticosteroides, inmunosupresores, diuréticos",
-        "solo_mujeres": False
-    },
-    "Cálculos Renales": {
-        "sintomas": ["dolor lumbar intenso", "dolor abdominal", "náuseas", "vómitos", "hematuria", "dificultad para orinar", "fiebre"],
-        "factores_riesgo": ["deshidratación", "dieta rica en oxalato", "hipercalciuria", "infecciones", "historia familiar"],
-        "especialidad": "Urología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Hidratación", "Analgésicos", "Consulta con urólogo"],
-        "tratamiento": "Analgésicos, litotricia, cirugía",
-        "solo_mujeres": False
-    },
-    "Enfermedad Renal Poliquística": {
-        "sintomas": ["dolor lumbar", "hematuria", "hipertensión", "infecciones urinarias", "cálculos renales", "insuficiencia renal"],
-        "factores_riesgo": ["historia familiar", "mutaciones genéticas", "edad avanzada"],
-        "especialidad": "Nefrología",
-        "urgencia": "Alta",
-        "recomendaciones": ["ACUDIR AL MÉDICO URGENTEMENTE", "Control de presión arterial", "Dieta baja en sal", "Consulta con nefrólogo"],
-        "tratamiento": "Control de presión arterial, diuréticos, diálisis, trasplante",
-        "solo_mujeres": False
     }
 }
 
@@ -1344,6 +543,7 @@ BASE_DATOS_ENFERMEDADES = {
 # LISTA COMPLETA DE SÍNTOMAS
 # ============================================
 SINTOMAS_COMPLETOS = [
+    # Síntomas generales
     "Dolor de cabeza", "Dolor de garganta", "Fiebre", "Tos", "Dolor abdominal",
     "Dolor de espalda", "Náuseas", "Mareos", "Dificultad para respirar",
     "Dolor en el pecho", "Erupción cutánea", "Fatiga", "Sed excesiva",
@@ -1351,7 +551,9 @@ SINTOMAS_COMPLETOS = [
     "Infecciones frecuentes", "Dolor articular", "Rigidez matutina",
     "Inflamación", "Temblores", "Rigidez muscular", "Bradicinesia",
     "Inestabilidad postural", "Pérdida de memoria", "Confusión",
-    "Cambios de humor", "Desorientación", "Palpitaciones", "Sangrado nasal",
+    "Cambios de humor", "Desorientación", "Bulto en el pecho",
+    "Sangre en orina", "Dificultad para orinar", "Tristeza persistente",
+    "Preocupación excesiva", "Irritabilidad", "Palpitaciones", "Sangrado nasal",
     "Congestión nasal", "Estornudos", "Diarrea", "Vómitos",
     "Dolor al orinar", "Orina turbia", "Dolor pélvico", "Zumbido en oídos",
     "Dificultad para concentrarse", "Pérdida de apetito", "Desmayos",
@@ -1360,39 +562,40 @@ SINTOMAS_COMPLETOS = [
     "Entumecimiento", "Debilidad muscular", "Crujidos articulares",
     "Dolor en la nuca", "Dolor en hombros", "Dificultad para mover",
     "Dolor lumbar", "Irradiación a piernas", "Dolor al estar de pie",
-    "Dolor al sentarse", "Escalofríos", "Ictericia", "Orina oscura",
-    "Inflamación de parótidas", "Dolor al masticar", "Ampollas", "Picazón",
-    "Conjuntivitis", "Dolor muscular", "Adormecimiento del labio",
-    "Tic nervioso en el ojo", "Parpadeo excesivo", "Contracciones faciales",
-    "Movimientos involuntarios", "Debilidad en un lado del cuerpo",
+    "Dolor al sentarse", "Olor fuerte en orina", "Escalofríos", "Ictericia",
+    "Orina oscura", "Inflamación de parótidas", "Dolor al masticar",
+    "Ampollas", "Picazón", "Conjuntivitis", "Dolor muscular",
+    
+    # Síntomas neurológicos
+    "Adormecimiento del labio", "Tic nervioso en el ojo", "Parpadeo excesivo",
+    "Contracciones faciales", "Movimientos involuntarios", "Debilidad en un lado del cuerpo",
     "Dificultad para hablar", "Pérdida de equilibrio", "Caída de un lado de la cara",
     "Dificultad para sonreír", "Babeo", "Dificultad para cerrar el ojo",
     "Sensación de presión en la cabeza", "Dolor en la mandíbula",
-    "Sudoración", "Ansiedad", "Sensación de llenura", "Ardor estomacal",
-    "Eructos", "Sangre en heces", "Vómitos con sangre", "Aumento de peso",
-    "Sensibilidad al frío", "Piel seca", "Caída de cabello", "Depresión",
-    "Estreñimiento", "Intolerancia al calor", "Enrojecimiento", "Descamación",
-    "Lesiones cutáneas", "Sensibilidad", "Enrojecimiento ocular", "Lagrimeo",
-    "Secreción ocular", "Secreción anormal", "Olor vaginal", "Ardor vaginal",
-    "Secreción grisácea", "Secreción blanca", "Visión nublada",
-    "Halos alrededor de luces", "Pérdida de visión periférica",
-    "Manchas flotantes", "Distorsión visual", "Visión doble",
-    "Dificultad para tragar", "Regurgitación", "Ronquera",
-    "Distensión abdominal", "Esteatorrea", "Hipoglucemia",
-    "Hiperpigmentación", "Xantomas", "Cara redonda", "Estrías",
-    "Obesidad abdominal", "Úlceras", "Sangrado", "Hemoptisis",
-    "Sudoración nocturna", "Ganglios inflamados", "Dolor testicular",
-    "Sangrado entre periodos", "Dolor al defecar", "Hirsutismo",
-    "Infertilidad", "Dolor durante relaciones", "Rigidez de cuello",
-    "Convulsiones", "Mirada fija", "Dolor quemante", "Pérdida de sensibilidad",
-    "Ulceras en pies", "Caída de párpados", "Exoftalmos", "Ronchas",
-    "Pústulas", "Quistes", "Nódulos", "Vesículas", "Edema", "Hematuria",
-    "Proteinuria", "Hipoalbuminemia", "Hiperlipidemia", "Poliuria",
-    "Polidipsia", "Prurito", "Petequias", "Hematomas"
+    
+    # Síntomas cardiovasculares
+    "Dolor en el pecho", "Palpitaciones", "Sudoración", "Ansiedad",
+    
+    # Síntomas gastrointestinales
+    "Sensación de llenura", "Ardor estomacal", "Eructos", "Sangre en heces", "Vómitos con sangre",
+    
+    # Síntomas metabólicos
+    "Aumento de peso", "Sensibilidad al frío", "Piel seca", "Caída de cabello", "Depresión",
+    "Estreñimiento", "Intolerancia al calor",
+    
+    # Síntomas dermatológicos
+    "Enrojecimiento", "Piel seca", "Descamación", "Lesiones cutáneas", "Sensibilidad",
+    
+    # Síntomas oftalmológicos
+    "Enrojecimiento ocular", "Lagrimeo", "Secreción ocular",
+    
+    # Síntomas ginecológicos (para mujeres)
+    "Secreción anormal", "Olor vaginal", "Ardor vaginal", "Secreción grisácea",
+    "Secreción blanca"
 ]
 
 # ============================================
-# DIRECTORIO DE SALUD
+# DIRECTORIO REAL DE SANTA TERESA DEL TUY
 # ============================================
 DIRECTORIO_SALUD = [
     {
@@ -1491,15 +694,21 @@ DIRECTORIO_SALUD = [
 # FUNCIÓN DE DIAGNÓSTICO
 # ============================================
 def diagnosticar_enfermedades(sintomas_usuario, condiciones_preexistentes, edad, sexo):
+    """
+    Función de diagnóstico que analiza múltiples enfermedades.
+    """
     diagnosticos = []
     
+    # Normalizar síntomas
     sintomas_normalizados = []
     for s in sintomas_usuario:
         s_lower = s.lower().strip()
         s_lower = s_lower.replace('á', 'a').replace('é', 'e').replace('í', 'i').replace('ó', 'o').replace('ú', 'u')
         sintomas_normalizados.append(s_lower)
     
+    # Analizar cada enfermedad
     for nombre, info in BASE_DATOS_ENFERMEDADES.items():
+        # Si la enfermedad es solo para mujeres y el sexo es masculino, saltar
         if info.get("solo_mujeres", False) and sexo != "Femenino":
             continue
         
@@ -1507,11 +716,13 @@ def diagnosticar_enfermedades(sintomas_usuario, condiciones_preexistentes, edad,
         factores_riesgo = []
         total_sintomas = len(info["sintomas"])
         
+        # Verificar coincidencia de síntomas
         for sintoma in info["sintomas"]:
             s_lower = sintoma.lower().replace('á', 'a').replace('é', 'e').replace('í', 'i').replace('ó', 'o').replace('ú', 'u')
             if any(s_lower in s_usuario or s_usuario in s_lower for s_usuario in sintomas_normalizados):
                 sintomas_coincidentes.append(sintoma)
         
+        # Verificar factores de riesgo
         for factor in info["factores_riesgo"]:
             factor_lower = factor.lower().replace('á', 'a').replace('é', 'e').replace('í', 'i').replace('ó', 'o').replace('ú', 'u')
             for condicion in condiciones_preexistentes:
@@ -1519,7 +730,9 @@ def diagnosticar_enfermedades(sintomas_usuario, condiciones_preexistentes, edad,
                 if factor_lower in cond_lower or cond_lower in factor_lower:
                     factores_riesgo.append(factor)
         
+        # Solo considerar si hay al menos 2 síntomas coincidentes
         if len(sintomas_coincidentes) >= 2:
+            # Calcular nivel de coincidencia
             if len(sintomas_coincidentes) >= total_sintomas * 0.6:
                 nivel = "Alta"
                 color = "#4CAF50"
@@ -1543,10 +756,135 @@ def diagnosticar_enfermedades(sintomas_usuario, condiciones_preexistentes, edad,
                 "total_sintomas": total_sintomas
             })
     
+    # Ordenar por nivel de coincidencia
     orden_nivel = {"Alta": 0, "Media": 1, "Baja": 2}
     diagnosticos.sort(key=lambda x: (orden_nivel[x["nivel"]], -len(x["sintomas_coincidentes"])))
     
     return diagnosticos[:8]
+
+# ============================================
+# FUNCIÓN DE CHATBOT PARA PREGUNTA AL DOCTOR
+# ============================================
+def responder_pregunta_medica(pregunta):
+    """
+    Función que simula una respuesta médica basada en palabras clave.
+    Siempre advierte que no reemplaza una consulta real.
+    """
+    pregunta_lower = pregunta.lower()
+    
+    if any(word in pregunta_lower for word in ["dolor de cabeza", "migraña", "cefalea"]):
+        return """
+        **Posible diagnóstico:** Cefalea o Migraña
+        
+        **Recomendación:**
+        - Descansa en un lugar tranquilo y oscuro
+        - Aplica compresas frías en la frente
+        - Mantente hidratado
+        - Si el dolor es intenso o recurrente, consulta a un neurólogo
+        
+        ⚠️ **Recuerda:** Esta es solo una guía informativa. Consulta a un médico para un diagnóstico preciso.
+        """
+    elif any(word in pregunta_lower for word in ["dolor de garganta", "garganta"]):
+        return """
+        **Posible diagnóstico:** Faringitis o Amigdalitis
+        
+        **Recomendación:**
+        - Haz gárgaras con agua tibia y sal
+        - Bebe líquidos calientes
+        - Descansa la voz
+        - Si hay fiebre o dura más de 3 días, consulta a un médico
+        
+        ⚠️ **Recuerda:** Esta es solo una guía informativa. Consulta a un médico para un diagnóstico preciso.
+        """
+    elif any(word in pregunta_lower for word in ["fiebre", "temperatura"]):
+        return """
+        **Posible diagnóstico:** Infección viral o bacteriana
+        
+        **Recomendación:**
+        - Reposo absoluto
+        - Bebe abundantes líquidos
+        - Toma paracetamol para bajar la fiebre
+        - Si la fiebre supera los 38.5°C o dura más de 3 días, consulta a un médico
+        
+        ⚠️ **Recuerda:** Esta es solo una guía informativa. Consulta a un médico para un diagnóstico preciso.
+        """
+    elif any(word in pregunta_lower for word in ["dolor en el pecho", "pecho"]):
+        return """
+        ⚠️ **ATENCIÓN URGENTE**
+        
+        **Posible diagnóstico:** Problema cardíaco
+        
+        **Recomendación:**
+        - **ACUDE A URGENCIAS INMEDIATAMENTE O LLAMA AL 911**
+        - Reposo absoluto
+        - No te automediques
+        - Si el dolor se irradia al brazo izquierdo, es una emergencia
+        
+        ⚠️ **Recuerda:** Esta es solo una guía informativa. ACUDE AL MÉDICO URGENTEMENTE.
+        """
+    elif any(word in pregunta_lower for word in ["dificultad para respirar", "respirar"]):
+        return """
+        ⚠️ **ATENCIÓN URGENTE**
+        
+        **Posible diagnóstico:** Problema respiratorio (Asma, EPOC, Neumonía)
+        
+        **Recomendación:**
+        - **ACUDE A URGENCIAS INMEDIATAMENTE O LLAMA AL 911**
+        - Siéntate en posición recta
+        - Mantén la calma
+        - Usa inhalador si tienes
+        
+        ⚠️ **Recuerda:** Esta es solo una guía informativa. ACUDE AL MÉDICO URGENTEMENTE.
+        """
+    elif any(word in pregunta_lower for word in ["mareos", "mareo", "vértigo"]):
+        return """
+        **Posible diagnóstico:** Vértigo o Hipotensión
+        
+        **Recomendación:**
+        - Siéntate o acuéstate inmediatamente
+        - Bebe agua lentamente
+        - Evita cambios bruscos de posición
+        - Si persiste o hay desmayos, consulta a un médico
+        
+        ⚠️ **Recuerda:** Esta es solo una guía informativa. Consulta a un médico para un diagnóstico preciso.
+        """
+    elif any(word in pregunta_lower for word in ["diarrea", "vómito", "vómitos"]):
+        return """
+        **Posible diagnóstico:** Gastroenteritis
+        
+        **Recomendación:**
+        - Hidratación oral con suero
+        - Dieta blanda (arroz, manzana)
+        - Reposo
+        - Si la diarrea persiste más de 3 días o hay sangre, consulta a un médico
+        
+        ⚠️ **Recuerda:** Esta es solo una guía informativa. Consulta a un médico para un diagnóstico preciso.
+        """
+    elif any(word in pregunta_lower for word in ["picazón", "secreción", "vaginal", "ardor vaginal"]):
+        return """
+        **Posible diagnóstico:** Infección Vaginal (Candidiasis o Vaginosis)
+        
+        **Recomendación:**
+        - Mantén una buena higiene
+        - Usa ropa interior de algodón
+        - Evita duchas vaginales y productos irritantes
+        - Consulta con un ginecólogo para un diagnóstico preciso
+        
+        ⚠️ **Recuerda:** Esta es solo una guía informativa. Consulta a un médico para un diagnóstico preciso.
+        """
+    else:
+        return """
+        **Análisis preliminar:**
+        
+        Tus síntomas requieren una evaluación médica presencial para un diagnóstico preciso.
+        
+        **Recomendación general:**
+        - Monitorea tus síntomas
+        - Descansa y mantente hidratado
+        - Consulta a un médico para una evaluación completa
+        
+        ⚠️ **Recuerda:** Esta es solo una guía informativa. NO reemplaza una consulta médica real.
+        """
 
 # ============================================
 # FUNCIONES DE ADMINISTRACIÓN DE ENFERMEDADES
@@ -1596,11 +934,13 @@ def eliminar_enfermedad_de_supabase(nombre):
         return False
 
 # ============================================
-# FUNCIONES DE ME GUSTA
+# FUNCIONES DE ME GUSTA (HÍBRIDO)
 # ============================================
+
 def agregar_like_usuario(usuario_id):
     try:
         existing = supabase.table("likes").select("*").eq("usuario_id", usuario_id).eq("es_automatico", False).execute()
+        
         if existing.data:
             return False, "Ya apoyaste esta página anteriormente"
         else:
@@ -1618,8 +958,10 @@ def agregar_like_usuario(usuario_id):
 def agregar_likes_automaticos():
     try:
         response = supabase.table("likes").select("usuario_id").eq("es_automatico", True).order("id", desc=True).limit(1).execute()
+        
         if response.data:
             last_id = response.data[0]["usuario_id"]
+            import re
             match = re.search(r'auto_(\d+)', last_id)
             if match:
                 lote = int(match.group(1)) + 1
@@ -1627,6 +969,7 @@ def agregar_likes_automaticos():
                 lote = 1
         else:
             lote = 1
+        
         for i in range(2):
             data = {
                 "usuario_id": f"auto_{lote}_{i}",
@@ -1671,18 +1014,23 @@ def ya_dio_like(usuario_id):
 # ============================================
 # FUNCIONES DE VISITAS
 # ============================================
+
 def actualizar_visitas():
     try:
         response = supabase.table("visitas").select("conteo").eq("id", 1).execute()
+        
         if response.data:
             conteo_actual = response.data[0]["conteo"]
             nuevo_conteo = conteo_actual + 1
+            
             visitas_procesadas = nuevo_conteo // 20
             visitas_anteriores_procesadas = conteo_actual // 20
+            
             if visitas_procesadas > visitas_anteriores_procesadas:
                 likes_agregados = agregar_likes_automaticos()
                 if likes_agregados > 0:
                     st.session_state.likes_automaticos_agregados = likes_agregados
+            
             supabase.table("visitas").update({"conteo": nuevo_conteo}).eq("id", 1).execute()
         else:
             supabase.table("visitas").insert({"id": 1, "conteo": 2500}).execute()
@@ -1699,7 +1047,7 @@ def get_visitas():
         return 2500
 
 # ============================================
-# FUNCIONES DE COMENTARIOS
+# FUNCIONES DE COMENTARIOS Y OPINIONES (CON ADMIN)
 # ============================================
 def get_fecha_hora_venezuela():
     caracas_tz = pytz.timezone('America/Caracas')
@@ -1730,6 +1078,7 @@ def obtener_comentarios(seccion, item_id):
         return pd.DataFrame()
 
 def obtener_comentarios_todos(seccion=None):
+    """Obtiene todos los comentarios para el admin, opcionalmente filtrados por sección"""
     try:
         if seccion:
             response = supabase.table("comentarios").select("*").eq("seccion", seccion).order("id", desc=True).execute()
@@ -1755,15 +1104,21 @@ def actualizar_comentario(id_, nuevo_comentario):
         print(f"Error actualizando comentario: {e}")
         return False
 
+# ============================================
+# FUNCIÓN PARA MOSTRAR COMENTARIOS
+# ============================================
 def mostrar_seccion_comentarios(seccion, item_id, titulo_item, es_admin=False):
     st.markdown("---")
     st.markdown("### 💬 Comentarios y Opiniones")
+    
+    # Formulario para agregar comentario
     with st.form(key=f"comentario_form_{seccion}_{item_id}"):
         col_nom, col_com = st.columns([1, 3])
         with col_nom:
             nombre_com = st.text_input("Tu nombre", placeholder="Anónimo", key=f"nombre_{seccion}_{item_id}")
         with col_com:
             comentario_text = st.text_area("Escribe tu comentario u opinión", placeholder="Comparte tu opinión sobre este contenido...", key=f"comentario_{seccion}_{item_id}")
+        
         if st.form_submit_button("📝 Enviar comentario"):
             if comentario_text and comentario_text.strip():
                 if agregar_comentario(seccion, item_id, nombre_com if nombre_com else "Anónimo", comentario_text):
@@ -1773,6 +1128,8 @@ def mostrar_seccion_comentarios(seccion, item_id, titulo_item, es_admin=False):
                     st.error("❌ Error al enviar comentario")
             else:
                 st.error("❌ Escribe un comentario antes de enviar")
+    
+    # Mostrar comentarios existentes
     comentarios = obtener_comentarios(seccion, item_id)
     if not comentarios.empty:
         st.markdown(f"#### 📌 {len(comentarios)} comentarios")
@@ -1791,6 +1148,8 @@ def mostrar_seccion_comentarios(seccion, item_id, titulo_item, es_admin=False):
                             st.session_state.edit_comentario_item = item_id
                             st.rerun()
                 st.divider()
+    
+    # Formulario de edición (si está activo)
     if st.session_state.get('edit_comentario_id') and st.session_state.edit_comentario_id:
         edit_id = st.session_state.edit_comentario_id
         if st.session_state.get('edit_comentario_seccion') == seccion and st.session_state.get('edit_comentario_item') == item_id:
@@ -1834,7 +1193,7 @@ def mostrar_seccion_comentarios(seccion, item_id, titulo_item, es_admin=False):
                         st.rerun()
 
 # ============================================
-# FUNCIONES DE OPTIMIZACIÓN DE IMÁGENES
+# FUNCIÓN DE OPTIMIZACIÓN DE IMÁGENES
 # ============================================
 def optimizar_imagen(file, max_width=1024, quality=75):
     try:
@@ -2009,10 +1368,13 @@ def update_negocio(id_, nombre, resena, google_maps_url, video_url, imagenes):
             existing = supabase.table("negocios").select("imagenes_url").eq("id", id_).execute()
             if existing.data: 
                 imagenes_urls = existing.data[0].get("imagenes_url")
+        
+        # Si no se proporciona video_url, mantener el existente
         if not video_url:
             existing = supabase.table("negocios").select("video_url").eq("id", id_).execute()
             if existing.data:
                 video_url = existing.data[0].get("video_url")
+        
         supabase.table("negocios").update({
             "nombre": nombre, 
             "resena": resena, 
@@ -2302,6 +1664,7 @@ inicializar_configuracion()
 # ============================================
 # FUNCIONES PARA LA TIENDA ONLINE
 # ============================================
+
 def get_productos(categoria=None, subcategoria=None):
     try:
         query = supabase.table("productos").select("*")
@@ -2343,6 +1706,7 @@ def update_producto(id_, nombre, descripcion, precio, categoria, subcategoria, i
             existing = supabase.table("productos").select("imagen_url").eq("id", id_).execute()
             if existing.data:
                 img_url = existing.data[0].get("imagen_url")
+        
         supabase.table("productos").update({
             "nombre": nombre,
             "descripcion": descripcion,
@@ -2363,185 +1727,6 @@ def delete_producto(id_):
         return True
     except:
         return False
-
-# ============================================
-# FUNCIONES DE NOTIFICACIONES Y SUSCRIPCIÓN AUTOMÁTICA
-# ============================================
-def suscribir_usuario_automaticamente(usuario_id):
-    try:
-        response = supabase.table("suscripciones").select("*").eq("usuario_id", usuario_id).execute()
-        if not response.data:
-            data = {
-                "usuario_id": usuario_id,
-                "fecha_suscripcion": datetime.now(pytz.UTC).isoformat(),
-                "activa": True,
-                "ultima_notificacion": datetime.now(pytz.UTC).isoformat(),
-                "ultima_visita": datetime.now(pytz.UTC).isoformat()
-            }
-            supabase.table("suscripciones").insert(data).execute()
-            agregar_notificacion(
-                "bienvenida",
-                "🎉 ¡Bienvenido a Santa Teresa al Día! Recibirás notificaciones automáticas de novedades.",
-                None
-            )
-            return True
-        else:
-            supabase.table("suscripciones").update({
-                "ultima_visita": datetime.now(pytz.UTC).isoformat()
-            }).eq("usuario_id", usuario_id).execute()
-            return True
-    except Exception as e:
-        print(f"Error en suscripción automática: {e}")
-        return False
-
-def obtener_suscripciones_activas():
-    try:
-        response = supabase.table("suscripciones").select("*").eq("activa", True).execute()
-        return response.data if response.data else []
-    except Exception:
-        return []
-
-def agregar_notificacion(tipo, mensaje, link=None):
-    try:
-        ahora = get_fecha_hora_venezuela()
-        data = {
-            "tipo": tipo,
-            "mensaje": mensaje,
-            "link": link,
-            "fecha": ahora.strftime("%d/%m/%Y %H:%M"),
-            "leida": False,
-            "activa": True
-        }
-        supabase.table("notificaciones").insert(data).execute()
-        if 'notificaciones' not in st.session_state:
-            st.session_state.notificaciones = []
-        st.session_state.notificaciones.insert(0, {
-            'mensaje': mensaje,
-            'tipo': tipo,
-            'fecha': ahora.strftime("%H:%M"),
-            'leida': False
-        })
-        return True
-    except Exception as e:
-        print(f"Error agregando notificación: {e}")
-        return False
-
-def obtener_notificaciones(limite=20):
-    try:
-        response = supabase.table("notificaciones").select("*").eq("activa", True).order("id", desc=True).limit(limite).execute()
-        return pd.DataFrame(response.data) if response.data else pd.DataFrame()
-    except Exception:
-        return pd.DataFrame()
-
-def marcar_notificacion_como_leida(id_):
-    try:
-        supabase.table("notificaciones").update({"leida": True}).eq("id", id_).execute()
-        return True
-    except Exception:
-        return False
-
-def marcar_todas_como_leidas():
-    try:
-        supabase.table("notificaciones").update({"leida": True}).eq("leida", False).execute()
-        return True
-    except Exception:
-        return False
-
-def contar_notificaciones_no_leidas():
-    try:
-        response = supabase.table("notificaciones").select("*", count="exact").eq("leida", False).eq("activa", True).execute()
-        return response.count if response.count else 0
-    except Exception:
-        return 0
-
-def notificar_nueva_noticia(titulo, id_noticia):
-    mensaje = f"📰 Nueva noticia: {titulo}"
-    link = f"?tab=1&noticia={id_noticia}"
-    agregar_notificacion("noticia", mensaje, link)
-
-def notificar_nuevo_comentario(seccion, usuario, contenido):
-    mensaje = f"💬 {usuario} comentó en {seccion}: {contenido[:50]}..."
-    agregar_notificacion("comentario", mensaje)
-
-def notificar_cambio_dolar(nuevo_valor):
-    mensaje = f"💵 El dólar BCV se actualizó a {nuevo_valor:.2f} Bs"
-    agregar_notificacion("dolar", mensaje)
-
-def notificar_nuevo_producto(nombre, id_producto):
-    mensaje = f"🛍️ Nuevo producto en Willian'Variedades: {nombre}"
-    link = f"?tab=11&producto={id_producto}"
-    agregar_notificacion("publicacion", mensaje, link)
-
-def mostrar_panel_notificaciones():
-    notificaciones = obtener_notificaciones()
-    no_leidas = contar_notificaciones_no_leidas()
-    
-    col1, col2, col3 = st.columns([1, 3, 1])
-    with col2:
-        icono = "🔔" if no_leidas == 0 else f"🔔 {no_leidas} ✨"
-        if st.button(icono, key="btn_notificaciones", help="Ver notificaciones", use_container_width=True):
-            st.session_state.mostrar_notificaciones = not st.session_state.get('mostrar_notificaciones', False)
-            st.rerun()
-    
-    if st.session_state.get('mostrar_notificaciones', False):
-        st.markdown("---")
-        st.markdown("### 📬 Centro de Notificaciones")
-        
-        col1, col2, col3 = st.columns(3)
-        with col1:
-            if st.button("✅ Marcar todas como leídas", use_container_width=True):
-                if marcar_todas_como_leidas():
-                    st.success("Todas las notificaciones marcadas como leídas")
-                    st.rerun()
-        with col2:
-            if st.button("🔄 Actualizar", use_container_width=True):
-                st.rerun()
-        with col3:
-            if st.button("❌ Cerrar", use_container_width=True):
-                st.session_state.mostrar_notificaciones = False
-                st.rerun()
-        
-        if not notificaciones.empty:
-            for idx, notif in notificaciones.iterrows():
-                with st.container():
-                    if notif['tipo'] == 'noticia':
-                        emoji = "📰"
-                    elif notif['tipo'] == 'comentario':
-                        emoji = "💬"
-                    elif notif['tipo'] == 'dolar':
-                        emoji = "💵"
-                    elif notif['tipo'] == 'publicacion':
-                        emoji = "🛍️"
-                    elif notif['tipo'] == 'bienvenida':
-                        emoji = "🎉"
-                    else:
-                        emoji = "📌"
-                    
-                    if notif['leida']:
-                        bg_color = "rgba(255,255,255,0.05)"
-                    else:
-                        bg_color = "rgba(255,215,0,0.15)"
-                    
-                    st.markdown(f"""
-                    <div style="background: {bg_color}; border-left: 4px solid #FFD700; padding: 10px; border-radius: 5px; margin: 5px 0;">
-                        <div style="display: flex; justify-content: space-between;">
-                            <span><strong>{emoji} {notif['mensaje']}</strong></span>
-                            <span style="font-size: 0.8em; color: #aaa;">{notif['fecha']}</span>
-                        </div>
-                    </div>
-                    """, unsafe_allow_html=True)
-                    
-                    if not notif['leida']:
-                        if st.button(f"Marcar como leída", key=f"marcar_{notif['id']}_{idx}"):
-                            if marcar_notificacion_como_leida(notif['id']):
-                                st.rerun()
-                    
-                    if notif.get('link'):
-                        st.markdown(f"🔗 [Ver más]({notif['link']})")
-                    
-                    st.divider()
-        else:
-            st.info("📭 No hay notificaciones")
 
 # ============================================
 # DETECTAR DISPOSITIVO MOVIL
@@ -2584,7 +1769,7 @@ if 'visitante_contado' not in st.session_state:
     st.session_state.visitante_contado = True
 
 # ============================================
-# ESTILOS
+# ESTILOS - CORREGIDO: TEXTO NEGRO SOBRE FONDO BLANCO EN TODOS LOS ELEMENTOS
 # ============================================
 st.markdown(f"""
 <style>
@@ -2615,12 +1800,20 @@ div[data-testid="stTabs"] button:hover {{ background-color: #FFD700 !important; 
 .streamlit-expanderHeader {{ background-color: #1a1a1a !important; border-left: 4px solid #FFD700 !important; color: #FFD700 !important; }}
 [data-testid="stSidebar"] {{ background: linear-gradient(180deg, #87CEEB 0%, #4682B4 100%) !important; border-right: 3px solid #FFD700 !important; }}
 [data-testid="stSidebar"] * {{ color: #1a1a2e !important; }}
+
+/* ============================================
+   CORRECCIÓN: TODOS LOS INPUTS CON TEXTO NEGRO Y FONDO BLANCO
+   ============================================ */
+
+/* Inputs de texto */
 input, textarea, .stTextInput > div > div > input, .stTextArea > div > div > textarea {{
     background-color: #ffffff !important;
     color: #000000 !important;
     border: 2px solid #cccccc !important;
     border-radius: 12px !important;
 }}
+
+/* Select boxes */
 .stSelectbox > div > div {{
     background-color: #ffffff !important;
     color: #000000 !important;
@@ -2631,6 +1824,8 @@ input, textarea, .stTextInput > div > div > input, .stTextArea > div > div > tex
 .stSelectbox label {{
     color: #FFFFFF !important;
 }}
+
+/* Multiselect */
 .stMultiSelect > div > div {{
     background-color: #ffffff !important;
     color: #000000 !important;
@@ -2641,6 +1836,8 @@ input, textarea, .stTextInput > div > div > input, .stTextArea > div > div > tex
 .stMultiSelect label {{
     color: #FFFFFF !important;
 }}
+
+/* Tags del multiselect */
 .stMultiSelect [data-baseweb="tag"] {{
     background-color: #e0e0e0 !important;
     color: #000000 !important;
@@ -2651,6 +1848,8 @@ input, textarea, .stTextInput > div > div > input, .stTextArea > div > div > tex
 .stMultiSelect [data-baseweb="tag"] svg {{
     fill: #000000 !important;
 }}
+
+/* Opciones desplegables */
 div[data-baseweb="popover"] {{
     background-color: #ffffff !important;
     border: 2px solid #cccccc !important;
@@ -2673,12 +1872,16 @@ div[data-baseweb="popover"] li[aria-selected="true"] {{
     background-color: #d0d0d0 !important;
     color: #000000 !important;
 }}
+
+/* Number inputs */
 input[type="number"] {{
     background-color: #ffffff !important;
     color: #000000 !important;
     border: 2px solid #cccccc !important;
     border-radius: 12px !important;
 }}
+
+/* Slider */
 .stSlider > div > div > div {{
     color: #FFFFFF !important;
 }}
@@ -2688,12 +1891,16 @@ input[type="number"] {{
 .stSlider [data-baseweb="slider"] {{
     background-color: #FFD700 !important;
 }}
+
+/* Checkbox y Radio */
 .stCheckbox label, .stRadio label {{
     color: #FFFFFF !important;
 }}
 .stCheckbox label span, .stRadio label span {{
     color: #FFFFFF !important;
 }}
+
+/* Botones */
 .stButton > button {{ 
     background: linear-gradient(135deg, #FFD700, #CF142B) !important; 
     color: white !important; 
@@ -2711,6 +1918,8 @@ input[type="number"] {{
     transform: translateY(0px) !important;
     box-shadow: 0 2px 10px rgba(255, 215, 0, 0.2) !important;
 }}
+
+/* Botones de salud */
 div[data-testid="column"] .stButton > button {{
     background: linear-gradient(135deg, #0a6b8a, #1a8aaa) !important;
     color: #FFFFFF !important;
@@ -2740,12 +1949,18 @@ div[data-testid="column"] .stButton > button p {{
     font-weight: bold !important;
     margin: 0 !important;
 }}
+
+/* ============================================
+   CORRECCIÓN: TEXTOS EN EXPANDERS Y ALERTAS
+   ============================================ */
 .streamlit-expanderContent {{
     color: #FFFFFF !important;
 }}
 .streamlit-expanderContent p, .streamlit-expanderContent li, .streamlit-expanderContent div {{
     color: #FFFFFF !important;
 }}
+
+/* Alertas */
 .stAlert {{
     background-color: rgba(0, 0, 0, 0.8) !important;
     color: #FFFFFF !important;
@@ -2756,6 +1971,7 @@ div[data-testid="column"] .stButton > button p {{
 .stAlert .stMarkdown {{
     color: #FFFFFF !important;
 }}
+
 .bronze-footer {{ background: linear-gradient(145deg, #8c6a31, #5d431a) !important; border: 5px solid #d4af37 !important; padding: 35px 25px !important; border-radius: 20px !important; text-align: center !important; margin-top: 50px !important; }}
 .bronze-footer p {{ color: #ffd700 !important; }}
 .stInfo, .stSuccess, .stWarning, .stError {{ background-color: rgba(0,0,0,0.8) !important; color: white !important; }}
@@ -2813,10 +2029,6 @@ if 'usuario_id_permanente' not in st.session_state:
 usuario_id_permanente = st.session_state.usuario_id_permanente
 ya_like = ya_dio_like(usuario_id_permanente)
 
-if 'usuario_suscrito' not in st.session_state:
-    suscribir_usuario_automaticamente(usuario_id_permanente)
-    st.session_state.usuario_suscrito = True
-
 st.markdown(f"""
 <div style="background: linear-gradient(135deg, #1a1a1a, #2a2a2a); border-radius: 20px; padding: 30px 20px; border: 2px solid #FFD700; margin-bottom: 20px; text-align: center;">
     <div style="font-size: 2.2em; font-weight: bold; color: #FFD700;">Santa Teresa al Dia</div>
@@ -2849,12 +2061,10 @@ else:
 
 st.markdown("---")
 
+# Mostrar mensaje de likes automáticos
 if 'likes_automaticos_agregados' in st.session_state and st.session_state.likes_automaticos_agregados:
     st.info(f"🎉 ¡Gracias a la comunidad! Se han agregado {st.session_state.likes_automaticos_agregados} likes automáticos.")
     st.session_state.likes_automaticos_agregados = 0
-
-mostrar_panel_notificaciones()
-st.markdown("---")
 
 # ============================================
 # SIDEBAR ADMIN
@@ -2893,9 +2103,6 @@ with st.sidebar:
         st.metric("👤 Likes reales", f"{obtener_likes_reales():,}")
         st.metric("🤖 Likes automáticos", f"{obtener_likes_automaticos():,}")
         st.metric("👥 Visitantes", f"{visitas:,}")
-        
-        suscripciones = obtener_suscripciones_activas()
-        st.metric("📬 Suscritos", len(suscripciones))
         
         with st.expander("🔧 Depuración"):
             st.code(f"Tu ID: {usuario_id_permanente}")
@@ -2980,7 +2187,9 @@ if 'selected_tab' not in st.session_state:
     st.session_state.selected_tab = 0
 
 # ============================================
-# CONTENIDO DE LAS SECCIONES EXISTENTES
+# CONTENIDO DE LAS SECCIONES EXISTENTES (TAB 0 - 10)
+# ============================================
+# [Todas tus secciones existentes van aquí - TAB 0 a TAB 10]
 # ============================================
 
 # --- PORTADA (TAB 0) ---
@@ -3507,11 +2716,14 @@ elif st.session_state.selected_tab == 10:
             st.markdown(f"- **{fecha}:** {texto}")
 
 # ============================================
-# SECCIÓN: EVALUAR SÍNTOMAS (TAB 20)
+# NUEVA SECCIÓN: HABLANDO CON TUS DOCTORES (TAB 20, 21, 22, 23)
 # ============================================
+
+# --- TAB 20: EVALUAR SÍNTOMAS ---
 elif st.session_state.selected_tab == 20:
     st.title("🩺 Evaluación de Síntomas - Diagnóstico Inteligente")
     
+    # ADVERTENCIA IMPORTANTE
     st.markdown("""
     <div style="background: rgba(255, 0, 0, 0.15); border: 2px solid #FF6B6B; border-radius: 15px; padding: 20px; margin-bottom: 25px;">
         <div style="display: flex; align-items: center; gap: 15px;">
@@ -3523,6 +2735,8 @@ elif st.session_state.selected_tab == 20:
                     Los resultados son una guía preliminar basada en la información proporcionada.
                     <br><br>
                     <strong>SI TIENES UNA EMERGENCIA, LLAMA INMEDIATAMENTE AL 911 O ACUDE AL CENTRO DE SALUD MÁS CERCANO.</strong>
+                    <br>
+                    Siempre consulta con un médico calificado para cualquier problema de salud.
                 </p>
             </div>
         </div>
@@ -3532,8 +2746,9 @@ elif st.session_state.selected_tab == 20:
     st.markdown("""
     ### ¿Cómo funciona?
     1. Responde unas preguntas sobre tus síntomas (solo toma 3 minutos)
-    2. Nuestro sistema analizará tus síntomas con una base de datos de más de 200 enfermedades
+    2. Nuestro sistema analizará tus síntomas con una base de datos de más de 40 enfermedades
     3. Obtendrás un análisis probable de tu condición
+    4. El reporte te ayudará a saber cuándo debes consultar a un médico
     """)
     
     if 'cuestionario_paso' not in st.session_state:
@@ -3543,10 +2758,11 @@ elif st.session_state.selected_tab == 20:
     if 'historial_consultas' not in st.session_state:
         st.session_state.historial_consultas = []
     
-    # PASO 1
+    # --- PASO 1: Datos Personales ---
     if st.session_state.cuestionario_paso == 1:
         with st.form("paso_1_consulta"):
             st.subheader("📋 Paso 1: Información Personal")
+            st.markdown("Estos datos ayudan a personalizar los resultados.")
             
             col1, col2 = st.columns(2)
             with col1:
@@ -3572,16 +2788,18 @@ elif st.session_state.selected_tab == 20:
                 st.session_state.cuestionario_paso = 2
                 st.rerun()
     
-    # PASO 2
+    # --- PASO 2: Síntomas ---
     elif st.session_state.cuestionario_paso == 2:
         with st.form("paso_2_consulta"):
             st.subheader("🩺 Paso 2: Cuéntanos tus síntomas")
+            st.markdown("Selecciona todos los síntomas que estás experimentando.")
             
             sintomas_seleccionados = st.multiselect(
                 "Selecciona tus síntomas (puedes elegir varios):",
                 SINTOMAS_COMPLETOS
             )
             
+            # Campo para síntomas adicionales
             otros_sintomas = st.text_input("¿Tienes algún síntoma adicional no listado? (Separado por comas)")
             
             if otros_sintomas:
@@ -3617,7 +2835,7 @@ elif st.session_state.selected_tab == 20:
                 else:
                     st.error("❌ Debes seleccionar al menos un síntoma.")
     
-    # PASO 3
+    # --- PASO 3: Diagnóstico ---
     elif st.session_state.cuestionario_paso == 3:
         st.subheader("📋 Análisis de Diagnóstico")
         st.markdown("*Basado en la información que proporcionaste.*")
@@ -3628,6 +2846,7 @@ elif st.session_state.selected_tab == 20:
         edad = resp.get('edad', 30)
         sexo = resp.get('sexo', 'Femenino')
         
+        # Ejecutar diagnóstico
         diagnosticos = diagnosticar_enfermedades(sintomas, condiciones, edad, sexo)
         
         if diagnosticos:
@@ -3637,6 +2856,7 @@ elif st.session_state.selected_tab == 20:
             
             st.markdown("---")
             
+            # Mostrar los diagnósticos
             for i, diag in enumerate(diagnosticos):
                 nivel = diag["nivel"]
                 color = diag["color"]
@@ -3670,6 +2890,7 @@ elif st.session_state.selected_tab == 20:
                     </div>
                     """, unsafe_allow_html=True)
             
+            # Recomendaciones generales
             st.markdown("---")
             st.markdown("### 💡 Recomendaciones Generales")
             
@@ -3689,8 +2910,10 @@ elif st.session_state.selected_tab == 20:
                 st.success("""
                 🟢 **Puedes manejar esto en casa.**
                 Tus síntomas son leves y no sugieren condiciones graves. Descansa, hidrátate y monitorea tus síntomas.
+                Si empeoran, consulta a un médico.
                 """)
             
+            # Resumen para el médico
             st.markdown("---")
             st.markdown("### 📋 Resumen para tu médico")
             st.info("""
@@ -3723,6 +2946,7 @@ elif st.session_state.selected_tab == 20:
             </div>
             """, unsafe_allow_html=True)
             
+            # Guardar en historial
             consulta = {
                 "fecha": ahora.strftime("%d/%m/%Y %H:%M"),
                 "sintomas": len(sintomas),
@@ -3790,6 +3014,11 @@ elif st.session_state.selected_tab == 21:
             st.markdown(f"**Horario:** {centro['horario']}")
             st.markdown(f"**Servicios:** {', '.join(centro['servicios'])}")
             st.caption(f"📍 Coordenadas aproximadas: {centro['coordenadas']}")
+            col1, col2 = st.columns(2)
+            with col1:
+                st.button("📍 Ver en Mapa", key=f"mapa_{centro['nombre']}")
+            with col2:
+                st.button("📞 Llamar", key=f"llamar_{centro['nombre']}")
     
     st.markdown("---")
     st.markdown("### ➕ Sugerir un centro de salud")
@@ -3822,35 +3051,114 @@ elif st.session_state.selected_tab == 22:
         "Primeros Auxilios Básicos": {
             "descripcion": "Qué hacer en situaciones de emergencia comunes",
             "contenido": """
-            **🩹 Heridas y cortes:** Lava con agua y jabón, aplica presión con gasa, cubre con vendaje.
-            **🔥 Quemaduras:** Enfría con agua fría 10-15 min, no apliques cremas, cubre con paño limpio.
-            **🦴 Fracturas:** Inmoviliza, aplica hielo envuelto, busca atención médica inmediata.
+            **🩹 Heridas y cortes:**
+            1. Lava el área con agua y jabón
+            2. Aplica presión con una gasa limpia para detener el sangrado
+            3. Cubre con un vendaje limpio
+            
+            **🔥 Quemaduras:**
+            1. Enfría la quemadura con agua fría (no hielo) por 10-15 minutos
+            2. No apliques cremas, manteca o remedios caseros
+            3. Cubre con un paño limpio y húmedo
+            
+            **🦴 Fracturas:**
+            1. Inmoviliza el área afectada
+            2. Aplica hielo envuelto en un paño
+            3. Busca atención médica inmediata
             """
         },
         "Fiebre en Adultos": {
             "descripcion": "Cómo manejar la fiebre y cuándo preocuparse",
             "contenido": """
-            **¿Qué es fiebre?** Temperatura > 38°C. Es un mecanismo de defensa.
-            **Cuándo consultar:** Fiebre > 39.5°C, dura más de 3 días, acompañada de síntomas severos.
-            **Recomendaciones:** Descansa, hidrátate, toma paracetamol según indicaciones.
+            **¿Qué es fiebre?**
+            - Temperatura mayor a 38°C (100.4°F)
+            - Es un mecanismo de defensa del cuerpo
+            
+            **Cuándo consultar al médico:**
+            - Fiebre de más de 39.5°C (103°F)
+            - Fiebre que dura más de 3 días
+            - Acompañada de dolor de cabeza intenso, dificultad para respirar o confusión
+            - En niños menores de 3 meses: cualquier fiebre requiere atención médica
+            
+            **Recomendaciones:**
+            - Descansa y mantente hidratado
+            - Toma medicamentos para bajar la fiebre (paracetamol) según indicaciones
+            - No te automediques con antibióticos
             """
         },
         "Prevención de Enfermedades": {
             "descripcion": "Consejos para mantenerte saludable",
             "contenido": """
-            **💧 Hidratación:** Bebe 2 litros de agua al día.
-            **🍎 Alimentación:** Come frutas y verduras, reduce azúcar y grasas.
-            **🏃 Ejercicio:** 30 minutos diarios de actividad moderada.
-            **💤 Descanso:** Duerme 7-8 horas diarias.
+            **💧 Hidratación:**
+            - Bebe al menos 2 litros de agua al día
+            - Aumenta la ingesta en clima caliente o con actividad física
+            
+            **🍎 Alimentación saludable:**
+            - Come frutas y verduras diariamente
+            - Reduce el consumo de azúcar y grasas saturadas
+            - Incluye proteínas magras en tu dieta
+            
+            **🏃 Actividad física:**
+            - Realiza al menos 30 minutos de ejercicio moderado al día
+            - Camina, trota o práctica deporte regularmente
+            
+            **💤 Descanso:**
+            - Duerme entre 7-8 horas diarias
+            - Mantén horarios regulares de sueño
             """
         },
         "Enfermedades Crónicas más Comunes": {
             "descripcion": "Información sobre condiciones de salud frecuentes",
             "contenido": """
-            **🩸 Diabetes Tipo 2:** Control de glucosa, dieta balanceada, ejercicio, medicación.
-            **❤️ Hipertensión:** Medir presión, reducir sal, mantener peso, evitar estrés.
-            **🫁 EPOC:** Dejar de fumar, ejercicios respiratorios, evitar contaminantes.
-            **🦴 Artrosis:** Ejercicio de bajo impacto, control de peso, fisioterapia.
+            **🩸 Diabetes Tipo 2:**
+            - Control de glucosa regular
+            - Dieta balanceada baja en azúcares
+            - Ejercicio diario
+            - Medicación según indicación médica
+            
+            **❤️ Hipertensión Arterial:**
+            - Medir presión arterial regularmente
+            - Reducir consumo de sal
+            - Mantener peso saludable
+            - Evitar el estrés
+            
+            **🫁 EPOC (Enfermedad Pulmonar Obstructiva Crónica):**
+            - Dejar de fumar
+            - Ejercicios respiratorios
+            - Evitar contaminantes
+            - Seguir tratamiento médico
+            
+            **🦴 Artrosis:**
+            - Ejercicio de bajo impacto
+            - Control de peso
+            - Fisioterapia
+            - Medicamentos antiinflamatorios
+            
+            **🧠 Ansiedad y Depresión:**
+            - Terapia psicológica
+            - Ejercicio regular
+            - Técnicas de relajación
+            - Apoyo familiar y social
+            """
+        },
+        "Enfermedades Cardiológicas": {
+            "descripcion": "Información sobre el corazón y su cuidado",
+            "contenido": """
+            **❤️ Infarto Agudo de Miocardio:**
+            - Dolor en el pecho que se irradia al brazo izquierdo
+            - LLAMAR AL 911 INMEDIATAMENTE
+            - No automedicarse
+            - Mantener reposo
+            
+            **🫀 Arritmias Cardíacas:**
+            - Palpitaciones irregulares
+            - Evitar cafeína y alcohol
+            - Control médico regular
+            
+            **🩺 Hipertensión:**
+            - Control periódico de presión
+            - Reducir consumo de sal
+            - Ejercicio moderado
             """
         }
     }
@@ -3865,7 +3173,7 @@ elif st.session_state.selected_tab == 22:
     st.markdown("### 🏥 Recursos de Emergencia")
     st.markdown("""
     - **🚑 Emergencias Médicas:** 911
-    - **🚒 Bomberos:** 0800-BOMBEROS
+    - **🚒 Bomberos:** 0800-BOMBEROS (0800-266-2376)
     - **🚨 Policía:** 911
     - **Hospital General de Santa Teresa:** 0212-XXX-XXXX
     """)
@@ -3879,6 +3187,7 @@ elif st.session_state.selected_tab == 23:
     ⚠️ **Nota importante:** Las respuestas son orientativas y NO reemplazan una consulta médica presencial.
     """)
     
+    # Inicializar estado para preguntas
     if 'preguntas_doctor' not in st.session_state:
         st.session_state.preguntas_doctor = []
     if 'pregunta_actual' not in st.session_state:
@@ -3941,7 +3250,7 @@ elif st.session_state.selected_tab == 23:
     preguntas_pendientes = [p for p in st.session_state.preguntas_doctor if not p['respondida']]
     
     if es_admin:
-        st.markdown("#### 👨⚕️ Panel de Administración - Preguntas Pendientes")
+        st.markdown("#### 👨‍⚕️ Panel de Administración - Preguntas Pendientes")
         if preguntas_pendientes:
             for p in preguntas_pendientes:
                 with st.container():
@@ -3997,13 +3306,155 @@ elif st.session_state.selected_tab == 23:
         st.info("No hay preguntas respondidas aún. ¡Sé el primero en preguntar!")
 
 # ============================================
+# NUEVA SECCIÓN: WILLIAN'VARIEDADES - TIENDA ONLINE (TAB 11)
+# ============================================
+
+elif st.session_state.selected_tab == 11:
+    st.title("🛍️ Willian'Variedades")
+    st.markdown("### Tu tienda de confianza en Santa Teresa del Tuy")
+    
+    # Categorías y subcategorías
+    CATEGORIAS = {
+        "Bisutería": ["Collares", "Pulseras", "Aretes", "Anillos", "Diademas", "Todas"],
+        "Hogar": ["Enchufes", "Lámparas", "Utensilios de cocina", "Organizadores", "Todas"],
+        "Papelería": ["Lápices", "Creyones", "Cuadernos", "Marcadores", "Borradores", "Todas"],
+        "Salud": ["Tensiómetros", "Balanzas electrónicas", "Termómetros", "Todas"],
+        "Electrónica": ["Cables", "Adaptadores", "Pilas", "Cargadores", "Todas"]
+    }
+    
+    CATEGORIAS_LISTA = list(CATEGORIAS.keys())
+    
+    # Filtros
+    col_f1, col_f2 = st.columns(2)
+    with col_f1:
+        categoria_filtro = st.selectbox("Categoría", ["Todas"] + CATEGORIAS_LISTA)
+    
+    with col_f2:
+        if categoria_filtro != "Todas":
+            subcategorias = CATEGORIAS.get(categoria_filtro, ["Todas"])
+        else:
+            todas_sub = set()
+            for subs in CATEGORIAS.values():
+                todas_sub.update(subs)
+            subcategorias = ["Todas"] + sorted(list(todas_sub))
+        subcategoria_filtro = st.selectbox("Subcategoría", subcategorias)
+    
+    # Búsqueda
+    busqueda = st.text_input("🔍 Buscar producto...", placeholder="Escribe el nombre del producto")
+    
+    # Obtener productos
+    productos = get_productos(
+        categoria_filtro if categoria_filtro != "Todas" else None,
+        subcategoria_filtro if subcategoria_filtro != "Todas" else None
+    )
+    
+    if busqueda:
+        productos = productos[productos['nombre'].str.contains(busqueda, case=False, na=False)]
+    
+    if not productos.empty:
+        st.markdown(f"**{len(productos)} productos encontrados**")
+        
+        # Mostrar productos en grid
+        cols = st.columns(3)
+        for idx, (i, row) in enumerate(productos.iterrows()):
+            with cols[idx % 3]:
+                with st.container():
+                    st.markdown(f"""
+                    <div style="background: rgba(255,255,255,0.05); border: 1px solid #FFD70033; border-radius: 15px; padding: 15px; margin-bottom: 20px; height: 100%;">
+                    """, unsafe_allow_html=True)
+                    
+                    # Imagen
+                    if row.get('imagen_url') and row['imagen_url']:
+                        try:
+                            st.image(row['imagen_url'], use_container_width=True)
+                        except:
+                            st.markdown("🖼️ Sin imagen")
+                    else:
+                        st.markdown("🖼️ Sin imagen")
+                    
+                    # Nombre
+                    st.markdown(f"**{row['nombre']}**")
+                    
+                    # Descripción
+                    if row.get('descripcion'):
+                        st.caption(row['descripcion'][:80] + ("..." if len(row['descripcion']) > 80 else ""))
+                    
+                    # Precio en Bs
+                    precio_bs = row['precio'] * dolar
+                    st.markdown(f"💰 **{precio_bs:,.2f} Bs**")
+                    st.caption(f"💵 ${row['precio']:.2f}")
+                    
+                    # Stock
+                    if row.get('cantidad', 0) > 0:
+                        st.success(f"✅ Disponible ({row['cantidad']} unidades)")
+                    else:
+                        st.error("❌ Agotado")
+                    
+                    # Categoría
+                    st.caption(f"📂 {row['categoria']} › {row['subcategoria']}")
+                    
+                    # Ver detalles
+                    if st.button(f"🔍 Ver Detalles", key=f"ver_{row['id']}_{idx}"):
+                        st.session_state.producto_detalle = row.to_dict()
+                        st.rerun()
+                    
+                    st.markdown("</div>", unsafe_allow_html=True)
+        
+        # Ver detalle de producto
+        if st.session_state.get('producto_detalle'):
+            p = st.session_state.producto_detalle
+            st.markdown("---")
+            st.markdown(f"## 📦 {p['nombre']}")
+            
+            col_det1, col_det2 = st.columns(2)
+            with col_det1:
+                if p.get('imagen_url') and p['imagen_url']:
+                    try:
+                        st.image(p['imagen_url'], width=400)
+                    except:
+                        st.markdown("🖼️ Sin imagen disponible")
+                else:
+                    st.markdown("🖼️ Sin imagen disponible")
+                
+                st.markdown(f"**Categoría:** {p['categoria']}")
+                st.markdown(f"**Subcategoría:** {p['subcategoria']}")
+                
+            with col_det2:
+                st.markdown(f"**Descripción:**")
+                st.write(p.get('descripcion', 'Sin descripción'))
+                
+                precio_bs = p['precio'] * dolar
+                st.markdown(f"**💰 Precio:** {precio_bs:,.2f} Bs")
+                st.markdown(f"**💵 Precio en dólares:** ${p['precio']:.2f}")
+                
+                if p.get('cantidad', 0) > 0:
+                    st.success(f"✅ **Disponible:** {p['cantidad']} unidades")
+                else:
+                    st.error("❌ **Agotado**")
+                
+                st.caption(f"📅 Publicado: {p.get('fecha', 'Fecha no disponible')}")
+                
+                if st.button("🛒 Comprar (Contáctanos)"):
+                    st.info("📞 Contáctanos al WhatsApp para realizar tu pedido")
+            
+            # Comentarios del producto
+            mostrar_seccion_comentarios("producto", p['id'], p['nombre'], es_admin)
+            
+            if st.button("❌ Cerrar detalles"):
+                del st.session_state.producto_detalle
+                st.rerun()
+    
+    else:
+        st.info("📭 No se encontraron productos con los filtros seleccionados.")
+
+# ============================================
 # PANEL ADMIN (COMPLETO)
 # ============================================
 if st.session_state.get('es_admin', False):
     admin_opt = st.session_state.get('admin_opt', "📰 Noticias")
     st.title("🔧 Panel de Administración")
     
-    # --- GESTIONAR ENFERMEDADES ---
+    # --- GESTIONAR ENFERMEDADES (SIMPLIFICADO) ---
     if "🏥 GESTIONAR ENFERMEDADES" in admin_opt:
         st.subheader("🏥 Glosario de Enfermedades")
         st.markdown("### Base de datos de enfermedades para el diagnóstico")
@@ -4122,7 +3573,7 @@ if st.session_state.get('es_admin', False):
                         if st.form_submit_button("❌ Cancelar"):
                             del st.session_state.edit_enfermedad
                             st.rerun()
-
+    
     # --- GESTIONAR COMENTARIOS ---
     elif "💬 GESTIONAR COMENTARIOS" in admin_opt:
         st.subheader("💬 Gestión Centralizada de Comentarios")
@@ -4185,8 +3636,8 @@ if st.session_state.get('es_admin', False):
                             else:
                                 st.error("❌ Error al eliminar")
                     st.divider()
-
-    # --- NOTICIAS (ADMIN) ---
+    
+    # --- NOTICIAS ---
     elif "📰 Noticias" in admin_opt:
         st.subheader("📰 Gestionar Noticias")
         
@@ -4231,19 +3682,7 @@ if st.session_state.get('es_admin', False):
                             st.rerun()
                     
                     if st.session_state.get('gestionar_comentarios_noticia') == n['id']:
-                        st.markdown("---")
-                        st.markdown(f"### 💬 Comentarios de: {n['titulo']}")
-                        comentarios = obtener_comentarios("noticia", n['id'])
-                        if not comentarios.empty:
-                            for idx2, com in comentarios.iterrows():
-                                with st.container():
-                                    st.markdown(f"**👤 {com['usuario']}** *{com['fecha']}*")
-                                    st.markdown(f"💬 {com['comentario']}")
-                                    if st.button(f"🗑️ Eliminar", key=f"del_com_noti_{com['id']}_{idx2}"):
-                                        if eliminar_comentario(com['id']):
-                                            st.success("Comentario eliminado")
-                                            st.rerun()
-                                    st.divider()
+                        gestionar_comentarios_admin("noticia", n['id'], n['titulo'])
                         if st.button("❌ Cerrar", key=f"cerrar_com_noti_{n['id']}_{idx}"):
                             del st.session_state.gestionar_comentarios_noticia
                             st.rerun()
@@ -4270,7 +3709,7 @@ if st.session_state.get('es_admin', False):
                     if st.form_submit_button("❌ Cancelar"):
                         del st.session_state.edit_noticia
                         st.rerun()
-
+    
     # --- NEGOCIOS (ADMIN) ---
     elif "🏪 Negocios" in admin_opt:
         st.subheader("🏪 Gestionar Negocios")
@@ -4386,7 +3825,7 @@ if st.session_state.get('es_admin', False):
                     if st.form_submit_button("❌ Cancelar"):
                         del st.session_state.edit_negocio
                         st.rerun()
-
+    
     # --- REFLEXIONES (ADMIN) ---
     elif "💭 Reflexiones" in admin_opt:
         st.subheader("💭 Gestionar Reflexiones")
@@ -4432,19 +3871,7 @@ if st.session_state.get('es_admin', False):
                             st.rerun()
                     
                     if st.session_state.get('gestionar_comentarios_reflexion') == r['id']:
-                        st.markdown("---")
-                        st.markdown(f"### 💬 Comentarios de: {r['titulo']}")
-                        comentarios = obtener_comentarios("reflexion", r['id'])
-                        if not comentarios.empty:
-                            for idx2, com in comentarios.iterrows():
-                                with st.container():
-                                    st.markdown(f"**👤 {com['usuario']}** *{com['fecha']}*")
-                                    st.markdown(f"💬 {com['comentario']}")
-                                    if st.button(f"🗑️ Eliminar", key=f"del_com_ref_{com['id']}_{idx2}"):
-                                        if eliminar_comentario(com['id']):
-                                            st.success("Comentario eliminado")
-                                            st.rerun()
-                                    st.divider()
+                        gestionar_comentarios_admin("reflexion", r['id'], r['titulo'])
                         if st.button("❌ Cerrar", key=f"cerrar_com_ref_{r['id']}_{idx}"):
                             del st.session_state.gestionar_comentarios_reflexion
                             st.rerun()
@@ -4470,7 +3897,7 @@ if st.session_state.get('es_admin', False):
                     if st.form_submit_button("❌ Cancelar"):
                         del st.session_state.edit_reflexion
                         st.rerun()
-
+    
     # --- CRÓNICAS (ADMIN) ---
     elif "📜 Crónicas" in admin_opt:
         st.subheader("📜 Gestionar Crónicas")
@@ -4525,19 +3952,7 @@ if st.session_state.get('es_admin', False):
                             st.rerun()
                     
                     if st.session_state.get('gestionar_comentarios_cronica') == c['id']:
-                        st.markdown("---")
-                        st.markdown(f"### 💬 Comentarios de: {c['titulo']}")
-                        comentarios = obtener_comentarios("cronica", c['id'])
-                        if not comentarios.empty:
-                            for idx2, com in comentarios.iterrows():
-                                with st.container():
-                                    st.markdown(f"**👤 {com['usuario']}** *{com['fecha']}*")
-                                    st.markdown(f"💬 {com['comentario']}")
-                                    if st.button(f"🗑️ Eliminar", key=f"del_com_cron_{com['id']}_{idx2}"):
-                                        if eliminar_comentario(com['id']):
-                                            st.success("Comentario eliminado")
-                                            st.rerun()
-                                    st.divider()
+                        gestionar_comentarios_admin("cronica", c['id'], c['titulo'])
                         if st.button("❌ Cerrar", key=f"cerrar_com_cron_{c['id']}_{idx}"):
                             del st.session_state.gestionar_comentarios_cronica
                             st.rerun()
@@ -4565,8 +3980,8 @@ if st.session_state.get('es_admin', False):
                     if st.form_submit_button("❌ Cancelar"):
                         del st.session_state.edit_cronica
                         st.rerun()
-
-    # --- VIDEOS (ADMIN) ---
+    
+    # --- VIDEOS ---
     elif "🎬 Videos" in admin_opt:
         st.subheader("🎬 Gestionar Videos")
         st.info("📌 Sube tu video a YouTube y pega la URL aquí")
@@ -4631,8 +4046,8 @@ if st.session_state.get('es_admin', False):
                     if st.form_submit_button("❌ Cancelar"):
                         del st.session_state.edit_video
                         st.rerun()
-
-    # --- TIKTOK (ADMIN) ---
+    
+    # --- TIKTOK ---
     elif "📱 TikTok" in admin_opt:
         st.subheader("📱 Gestionar Videos de TikTok")
         
@@ -4668,7 +4083,7 @@ if st.session_state.get('es_admin', False):
         else:
             st.info("No hay TikToks registrados")
     
-    # --- MUSICA (ADMIN) ---
+    # --- MUSICA ---
     elif "🎵 Música" in admin_opt:
         st.subheader("🎵 Gestionar Música")
         st.info("📌 Sube tu música desde tu laptop (formato MP3)")
@@ -4989,18 +4404,9 @@ if st.session_state.get('es_admin', False):
                 else:
                     st.error("❌ Error al guardar logo")
     
-    # --- TIENDA ONLINE (ADMIN) ---
+    # --- TIENDA ONLINE ---
     elif "🛍️ Tu Tienda Online" in admin_opt:
         st.subheader("🛍️ Willian'Variedades - Tienda Online")
-        
-        CATEGORIAS = {
-            "Bisutería": ["Collares", "Pulseras", "Aretes", "Anillos", "Diademas", "Todas"],
-            "Hogar": ["Enchufes", "Lámparas", "Utensilios de cocina", "Organizadores", "Todas"],
-            "Papelería": ["Lápices", "Creyones", "Cuadernos", "Marcadores", "Borradores", "Todas"],
-            "Salud": ["Tensiómetros", "Balanzas electrónicas", "Termómetros", "Todas"],
-            "Electrónica": ["Cables", "Adaptadores", "Pilas", "Cargadores", "Todas"]
-        }
-        CATEGORIAS_LISTA = list(CATEGORIAS.keys())
         
         with st.expander("➕ AGREGAR PRODUCTO", expanded=True):
             with st.form("form_producto"):
@@ -5020,6 +4426,7 @@ if st.session_state.get('es_admin', False):
                 
                 imagen = st.file_uploader("Imagen del producto", type=["jpg", "png", "jpeg"])
                 
+                # Mostrar precio en Bs
                 if precio_usd > 0:
                     st.info(f"💰 Precio en Bolívares: **{precio_usd * dolar:,.2f} Bs** (Tasa: {dolar:.2f} Bs/$)")
                 
@@ -5067,6 +4474,7 @@ if st.session_state.get('es_admin', False):
                                 st.success("✅ Producto eliminado")
                                 st.rerun()
                         
+                        # Ver comentarios
                         if st.button(f"💬 Comentarios", key=f"com_prod_{p['id']}_{idx}"):
                             st.session_state.gestionar_comentarios_producto = p['id']
                             st.rerun()
@@ -5079,6 +4487,7 @@ if st.session_state.get('es_admin', False):
         else:
             st.info("No hay productos registrados. ¡Agrega tu primer producto!")
         
+        # Editar producto
         if st.session_state.get('edit_producto'):
             p = st.session_state.edit_producto
             st.markdown("---")
