@@ -30,7 +30,7 @@ supabase = init_supabase()
 # ============================================
 # URL DE LA IMAGEN DE FONDO
 # ============================================
-FONDO_URL = "https://rkjkificbfpxtotjxqeb.supabase.co/storage/v1/object/public/imagenes/descarga.jpg"
+FONDO_URL = "https://assets.change.org/photos/0/lt/kp/EelTkpfkXQbEiEQ-800x450-noPad.jpg?1528608279"
 
 # ============================================
 # FUNCIÓN PARA DÓLAR
@@ -2566,20 +2566,6 @@ footer {visibility: hidden !important;}
 .stDeployButton {display: none !important;}
 header {visibility: hidden !important;}
 [data-testid="stToolbar"] {display: none !important;}
-[data-testid="stStatusWidget"] {display: none !important;}
-[data-testid="stDecoration"] {display: none !important;}
-.stAppDeployButton {display: none !important;}
-.stActionButton {display: none !important;}
-[data-testid="manage-app-button"] {display: none !important;}
-[class*="viewerBadge"] {display: none !important;}
-[class*="ViewerBadge"] {display: none !important;}
-[class*="manageApp"] {display: none !important;}
-[class*="MainMenu"] {display: none !important;}
-iframe[title="streamlit_app"] {display: none !important;}
-a[href*="streamlit.io"] {display: none !important;}
-.css-1lsmgbg {display: none !important;}
-.css-1v8aw99 {display: none !important;}
-button[title="View fullscreen"] {display: none !important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -2602,37 +2588,11 @@ if 'visitante_contado' not in st.session_state:
 # ============================================
 st.markdown(f"""
 <style>
-/* Fondo principal - aplicado a múltiples contenedores para evitar que desaparezca */
-.stApp,
-[data-testid="stAppViewContainer"],
-[data-testid="stAppViewContainer"] > .main,
-[data-testid="stHeader"],
-[data-testid="stBottom"],
-body,
-html {{
-    background-image: linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.75)), url('{FONDO_URL}') !important;
+.stApp {{
+    background: linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.75)), url('{FONDO_URL}') !important;
     background-size: cover !important;
-    background-position: center center !important;
-    background-repeat: no-repeat !important;
+    background-position: center !important;
     background-attachment: fixed !important;
-    background-color: #000000 !important;
-    min-height: 100vh !important;
-}}
-
-/* Contenedores internos transparentes para que se vea el fondo */
-[data-testid="stVerticalBlock"],
-[data-testid="stHorizontalBlock"],
-[data-testid="stBlock"],
-section.main,
-.block-container > div {{
-    background: transparent !important;
-}}
-
-/* El bloque principal del contenido mantiene su semitransparencia */
-.block-container {{
-    background-color: rgba(0, 0, 0, 0.85) !important;
-    border-radius: 20px !important;
-    padding: 20px !important;
 }}
 .block-container {{
     background-color: rgba(0, 0, 0, 0.85) !important;
@@ -2893,7 +2853,7 @@ if 'likes_automaticos_agregados' in st.session_state and st.session_state.likes_
     st.info(f"🎉 ¡Gracias a la comunidad! Se han agregado {st.session_state.likes_automaticos_agregados} likes automáticos.")
     st.session_state.likes_automaticos_agregados = 0
 
-# mostrar_panel_notificaciones()
+mostrar_panel_notificaciones()
 st.markdown("---")
 
 # ============================================
